@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RPX · Escritório da equipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#040a14;overflow:hidden;font-family:Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#cena{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#rotulos{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#rotulos .p{pointer-events:auto;cursor:zoom-in}
+[data-rotulos=a] .p:not(.lead) small{display:none}
+[data-rotulos=a] .p:not(.lead):hover small{display:inline}
+[data-rotulos=a] .p:not(.lead){font-size:12px;padding:5px 10px 5px 8px}
+.p.longe small{display:none}
+.p,.s{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;border-radius:999px;color:#fff;will-change:transform;
+  box-shadow:0 6px 18px rgba(0,0,0,.6);transition:opacity .25s}
+.p{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;font:600 13px/1 Figtree,sans-serif;
+  background:rgba(4,12,28,.88);border:1px solid rgba(124,192,255,.45)}
+.p::before{content:"";width:7px;height:7px;border-radius:50%;background:#2E90FF;box-shadow:0 0 8px #2E90FF;flex:none}
+.p small{font-weight:500;color:#a9cfff;font-size:12px}
+.p.lead{background:#1b6fe0;border-color:#9fd4ff;font-size:15px;padding:8px 15px 8px 11px}
+.p.lead::before{background:#fff;box-shadow:0 0 10px #fff}
+.p.lead small{color:#e3f1ff;font-size:13px}
+.s{padding:7px 15px;font:700 12px/1 Figtree,sans-serif;letter-spacing:.06em;background:rgba(2,8,20,.92);
+  border:1px solid #2E90FF;color:#dcecff;text-transform:uppercase}
+#logo{position:fixed;left:50%;top:max(3.2vh,env(safe-area-inset-top));transform:translateX(-50%);width:clamp(150px,17vw,320px);pointer-events:none;
+  filter:drop-shadow(0 0 26px rgba(46,144,255,.6)) drop-shadow(0 4px 18px rgba(0,0,0,.85))}
+#logo:not([src]){display:none}
+#topo{position:fixed;left:0;right:0;top:0;height:22vh;pointer-events:none;background:linear-gradient(180deg,rgba(3,8,18,.85),rgba(3,8,18,0))}
+#abrir-equipe{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:5;
+  font:600 13px/1 Figtree,sans-serif;color:#fff;background:rgba(4,12,28,.85);border:1px solid rgba(124,192,255,.5);border-radius:999px;padding:10px 16px;cursor:pointer}
+#abrir-equipe:hover,#abrir-equipe[aria-expanded=true]{background:#1b6fe0;border-color:#9fd4ff}
+#painel{position:fixed;z-index:6;right:16px;top:64px;bottom:16px;width:340px;overflow:auto;color:#e6f0ff;font:500 13px/1.4 Figtree,sans-serif;
+  background:rgba(3,9,20,.94);border:1px solid rgba(124,192,255,.3);border-radius:16px;padding:14px 14px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
+#painel[hidden]{display:none}
+#painel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#painel header strong{font-size:16px}
+#painel .x{background:none;border:0;color:#9fbde0;font-size:24px;line-height:1;cursor:pointer}
+#painel .acoes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#painel .acoes button{font:600 12px/1 Figtree,sans-serif;color:#dcecff;background:#0d1d33;border:1px solid rgba(124,192,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer}
+#painel .acoes button:hover{border-color:#2E90FF}
+#painel .acoes .perigo{color:#ffb4a8;border-color:rgba(255,140,120,.4)}
+#painel h4{margin:12px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7fa9d8}
+#painel ul{list-style:none;padding:0;display:grid;gap:3px}
+#painel li button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;font:600 13px/1.2 Figtree,sans-serif;color:#fff;background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 9px;cursor:pointer}
+#painel li button small{color:#8fb6e2;font-weight:500}
+#painel li button:hover,#painel li button.ativo{background:#0d1d33;border-color:rgba(46,144,255,.5)}
+#painel li.rem{display:flex;justify-content:space-between;align-items:center;padding:4px 9px;color:#8fa3bb}
+#painel li.rem button{width:auto;font-size:12px;color:#9fd4ff;padding:4px 8px}
+#painel .editor{margin-top:12px;padding:12px;border-radius:12px;background:#0a172a;border:1px solid rgba(46,144,255,.35)}
+#painel .editor h3{font-size:15px;margin-bottom:8px}
+#painel label{display:block;margin:8px 0 0;font-size:12px;color:#9fbde0}
+#painel input:not([type=color]),#painel select{display:block;width:100%;margin-top:4px;font:500 14px/1.2 Figtree,sans-serif;color:#fff;background:#06101f;border:1px solid rgba(124,192,255,.3);border-radius:8px;padding:8px}
+#painel input[type=color]{display:block;margin-top:4px;width:100%;height:34px;border:1px solid rgba(124,192,255,.3);border-radius:8px;background:#06101f;padding:2px}
+#painel .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#painel .nota{margin-top:12px;font-size:11.5px;color:#7f97b4}
+@media (max-width:640px){
+  #painel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh}
+  #abrir-equipe{padding:8px 13px;font-size:12px}
+}
+.oculto{opacity:0}
+.novo{animation:entra .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+@media (max-width:640px){
+  .p{font-size:10.5px;padding:4px 8px 4px 7px;gap:5px}
+  .p::before{width:5px;height:5px}
+  .p small{display:none}
+  .p.lead{font-size:12px;padding:6px 10px 6px 8px}
+  .p.lead small{display:inline;font-size:10.5px}
+  .s{font-size:9.5px;padding:5px 10px}
+}
+@media (max-width:640px){[data-rotulos=c] .p:not(.longe) small{display:inline}}
+</style>
+</head>
+<body>
+<canvas id="cena" aria-label="Escritório 3D da equipe RPX no gramado de um estádio"></canvas>
+<div id="rotulos"></div>
+<div id="topo"></div>
+<img id="logo" alt="RPX">
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/meshopt_decoder.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="logo.js"></script>
+<script src="app.js"></script>
+<script src="painel.js"></script>
+<script src="equipe.js"></script>
+</body>
+</html>
