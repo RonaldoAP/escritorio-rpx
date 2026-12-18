@@ -31,13 +31,17 @@ window.CriarArena = function (T, celular) {
 
   // ---- anéis, blocos e setores
   var NB = 36, PASSO = .52;
-  var ANEIS = [{ r0: 14, y0: 1.5, r1: 31, y1: 9.9, n: 22, cent: 100 }, { r0: 30.4, y0: 13.2, r1: 36.8, y1: 16.4, n: 8, cent: 200 }, { r0: 35.6, y0: 20.9, r1: 54, y1: 34.6, n: 23, cent: 400 }];
+  var ANEIS = [{ r0: 14, y0: 1.5, r1: 31, y1: 9.9, n: 22, cent: 100 }, { r0: 29.2, y0: 12.4, r1: 34.4, y1: 14.8, n: 6, cent: 200 }, { r0: 32, y0: 17, r1: 36, y1: 18.6, n: 4, cent: 300 }, { r0: 35.6, y0: 20.9, r1: 54, y1: 34.6, n: 23, cent: 400 }];
   ANEIS.forEach(function (a) { a.d = (a.r1 - a.r0) / a.n; a.h = (a.y1 - a.y0) / a.n; });
+  // na Norte, a Geral sobe até a parede do letreiro e ocupa o lugar da gold
+  var NORTE_ = (function (a, n) { return { r0: a.r0, y0: a.y0, r1: a.r0 + a.d * n, y1: a.y0 + a.h * n, n: n, cent: a.cent, d: a.d, h: a.h }; })(ANEIS[0], 27);
+  function anelDe(t, b) { return eGeral(t, b) ? NORTE_ : ANEIS[t]; }
+  function existe(t, b) { return t !== 1 || !eGeral(0, b); }
   function lado(b) { base(b / NB, _b); return Math.abs(_b[2]) > Math.abs(_b[3]) ? (_b[2] > 0 ? 'Norte' : 'Sul') : (_b[3] > 0 ? 'Leste' : 'Oeste'); }
   // setores do mapa da Arena: N, NE, L, SE, S, SW, O, NW; visitantes só no anel de cima, entre as placas 415 e 418
   function quad(b) { return b <= 2 || b >= 34 ? 'N' : b <= 5 ? 'NE' : b <= 12 ? 'L' : b <= 15 ? 'SE' : b <= 20 ? 'S' : b <= 23 ? 'SW' : b <= 30 ? 'O' : 'NW'; }
-  function visitante(t, b) { return t === 2 && b >= 15 && b <= 17; }
-  function setor(t, b) { return eGeral(t, b) ? 'Geral' : visitante(t, b) ? 'Visitantes' : (t === 0 ? 'Gramado ' : t === 1 ? 'Gold ' : 'Alta ') + { N: 'Norte', NE: 'Nordeste', L: 'Leste', SE: 'Sudeste', S: 'Sul', SW: 'Sudoeste', O: 'Oeste', NW: 'Noroeste' }[quad(b)]; }
+  function visitante(t, b) { return t === 3 && b >= 15 && b <= 17; }
+  function setor(t, b) { return eGeral(t, b) ? 'Geral' : visitante(t, b) ? 'Visitantes' : (t === 0 ? 'Gramado ' : t === 1 ? 'Gold ' : t === 2 ? 'Camarote ' : 'Alta ') + { N: 'Norte', NE: 'Nordeste', L: 'Leste', SE: 'Sudeste', S: 'Sul', SW: 'Sudoeste', O: 'Oeste', NW: 'Noroeste' }[quad(b)]; }
   function eGeral(t, b) { return t === 0 && (b <= 3 || b >= 33); }            // Arquibancada Norte: degraus pintados, em pé
   function numero(t, b) { return ANEIS[t].cent + b + 1; }
 
@@ -46,13 +50,13 @@ window.CriarArena = function (T, celular) {
   ANEIS.forEach(function (a, t) {
     fileiras[t] = [];
     for (var b = 0; b < NB; b++) {
-      fileiras[t][b] = []; var u0 = (b - .5) / NB, u1 = (b + .5) / NB;
+      fileiras[t][b] = []; a = anelDe(t, b); var u0 = (b - .5) / NB, u1 = (b + .5) / NB; if (!existe(t, b)) continue;
       for (var f = 0; f < a.n; f++) {
         var r = a.r0 + a.d * (f + .62), y = a.y0 + a.h * f, ac = [0], M = 28; P(u0, r, 0, v1); for (var k = 1; k <= M; k++) { P(u0 + (u1 - u0) * k / M, r, 0, v2); ac.push(ac[k - 1] + v1.distanceTo(v2)); v1.copy(v2); }
-        var L = ac[M], folga = t === 2 && f >= 6 && f <= 10 ? 1.55 : .75, n = Math.floor((L - folga * 2) / PASSO), ini = (L - (n - 1) * PASSO) / 2, j = 0; fileiras[t][b].push({ i0: pos.length / 3, n: n });
+        var L = ac[M], folga = t === 3 && f >= 6 && f <= 10 ? 1.55 : .75, n = Math.floor((L - folga * 2) / PASSO), ini = (L - (n - 1) * PASSO) / 2, j = 0; fileiras[t][b].push({ i0: pos.length / 3, n: n });
         for (var c = 0; c < n; c++) {
           var d = ini + c * PASSO; while (j < M - 1 && ac[j + 1] < d) j++; var u = u0 + (u1 - u0) * (j + (d - ac[j]) / (ac[j + 1] - ac[j])) / M; P(u, r, y, v1); pos.push(v1.x, y, v1.z); dir.push(_b[2], _b[3]);
-          var du = u > .5 ? u - 1 : u, q = null, e = .94 + R() * .1; if (!q) q = t === 1 ? [.075, .25, .52] : [.13, .50, .84]; cor.push(q[0] * e, q[1] * e, q[2] * e); inf.push(t * NB + b, R());
+          var du = u > .5 ? u - 1 : u, q = null, e = .94 + R() * .1; if (!q) q = t === 2 ? [.045, .12, .34] : [.13, .50, .84]; cor.push(q[0] * e, q[1] * e, q[2] * e); inf.push(t * NB + b, R());
         }
       }
     }
@@ -95,10 +99,10 @@ window.CriarArena = function (T, celular) {
     var best = 1e9, a = null; if (d.y >= 0) return null;
     if (teto && o.y > 43) { var tt = (43.5 - o.y) / d.y, i0 = inversa(o.x + d.x * tt, o.z + d.z * tt); if (i0 && i0.r > 18) return null; }
     ANEIS.forEach(function (n, t) {                                  // corta a rampa contínua do anel (na altura do assento)
-      var k0 = Math.max(.3, (n.y1 + 1 - o.y) / d.y), k1 = (n.y0 + .2 - o.y) / d.y, ant = null, ka = 0, m = (n.y1 - n.y0) / (n.r1 - n.r0), L = Math.min(k1, best);
+      var alto = t ? n.y1 : NORTE_.y1, fim = t ? n.r1 : NORTE_.r1, k0 = Math.max(.3, (alto + 1 - o.y) / d.y), k1 = (n.y0 + .2 - o.y) / d.y, ant = null, ka = 0, m = (n.y1 - n.y0) / (n.r1 - n.r0), L = Math.min(k1, best);
       for (var k = k0; k <= L + .4; k += .4) {
         var x = o.x + d.x * k, y = o.y + d.y * k, z = o.z + d.z * k, q = inversa(x, z), r = q ? q.r : 0, s = y - (n.y0 + (r - n.r0) * m + .45);
-        if (ant !== null && ant > 0 && s <= 0) { var f = ant / (ant - s), kk = ka + (k - ka) * f, q2 = inversa(o.x + d.x * kk, o.z + d.z * kk); if (q2 && q2.r >= n.r0 && q2.r < n.r1 && kk < best) { best = kk; a = { t: t, b: Math.floor(q2.u * NB + .5) % NB, f: Math.min(n.n - 1, Math.floor((q2.r - n.r0) / n.d)), x: o.x + d.x * kk, z: o.z + d.z * kk }; } break; }
+        if (ant !== null && ant > 0 && s <= 0) { var f = ant / (ant - s), kk = ka + (k - ka) * f, q2 = inversa(o.x + d.x * kk, o.z + d.z * kk); var bb = q2 ? Math.floor(q2.u * NB + .5) % NB : 0, nb = anelDe(t, bb); if (q2 && q2.r >= n.r0 && q2.r < Math.min(fim, nb.r1) && existe(t, bb) && kk < best) { best = kk; a = { t: t, b: bb, f: Math.min(nb.n - 1, Math.floor((q2.r - n.r0) / n.d)), x: o.x + d.x * kk, z: o.z + d.z * kk }; } break; }
         ant = s; ka = k;
       } });
     if (!a) return null; var r = fileiras[a.t][a.b][a.f], m = 1e9; a.c = 0; for (var i = 0; i < r.n; i++) { var e = Math.hypot(pos[(r.i0 + i) * 3] - a.x, pos[(r.i0 + i) * 3 + 2] - a.z); if (e < m) { m = e; a.c = i; } } a.perto = m < .7; return a;
@@ -106,8 +110,8 @@ window.CriarArena = function (T, celular) {
 
   // ---- realce de blocos e setores
   var realces = [], mr = new T.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: .38, depthWrite: false, side: T.DoubleSide, toneMapped: false }), gr = new T.Group(); g.add(gr);
-  ANEIS.forEach(function (a, t) { for (var b = 0; b < NB; b++) { var v = [], ix = []; for (var k = 0; k <= 8; k++) { var u = (b - .46 + .92 * k / 8) / NB; P(u, a.r0 + .1, a.y0 + 1.15, v1); v.push(v1.x, v1.y, v1.z); P(u, a.r1, a.y1 + 1.0, v1); v.push(v1.x, v1.y, v1.z); if (k) { var o = k * 2; ix.push(o - 2, o - 1, o, o, o - 1, o + 1); } } var m = new T.Mesh(geo(v, null, ix), mr); m.visible = false; m.renderOrder = 4; gr.add(m); realces.push(m); } });
-  function realcar(f) { realces.forEach(function (m, i) { m.visible = !!(f && f(Math.floor(i / NB), i % NB)); }); }
+  ANEIS.forEach(function (a, t) { for (var b = 0; b < NB; b++) { a = anelDe(t, b); var v = [], ix = []; for (var k = 0; k <= 8; k++) { var u = (b - .46 + .92 * k / 8) / NB; P(u, a.r0 + .1, a.y0 + 1.15, v1); v.push(v1.x, v1.y, v1.z); P(u, a.r1, a.y1 + 1.0, v1); v.push(v1.x, v1.y, v1.z); if (k) { var o = k * 2; ix.push(o - 2, o - 1, o, o, o - 1, o + 1); } } var m = new T.Mesh(geo(v, null, ix), mr); m.visible = false; m.renderOrder = 4; gr.add(m); realces.push(m); } });
+  function realcar(f) { realces.forEach(function (m, i) { m.visible = !!(f && existe(Math.floor(i / NB), i % NB) && f(Math.floor(i / NB), i % NB)); }); }
 
   // ---- torcida: figuras desenhadas em canvas, uma por cadeira
   var at = document.createElement('canvas'); at.width = 1024; at.height = 512; (function () {
@@ -147,9 +151,11 @@ window.CriarArena = function (T, celular) {
     var ge = geo(v, null, ix); ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); var m = new T.Mesh(ge, new T.MeshBasicMaterial(Object.assign({ map: tex, side: T.DoubleSide, toneMapped: false }, o.mat || {}))); g.add(m); return m; }
   var F = '"Roboto Condensed","Arial Narrow",Arial,sans-serif', tris = function (c, x, y, hh) { ['#1a94e6', '#f4f8fb', '#05090f'].forEach(function (k, i) { c.fillStyle = k; c.beginPath(); c.moveTo(x + i * hh * .3 + hh * .16, y); c.lineTo(x + i * hh * .3 + hh * .42, y); c.lineTo(x + i * hh * .3 + hh * .26, y + hh); c.lineTo(x + i * hh * .3, y + hh); c.fill(); }); };
   var leds = tira(12.75, .05, 12.95, 1.05, cv(2048, 64, function (c, w, hh) { c.fillStyle = '#04142b'; c.fillRect(0, 0, w, hh); c.font = '800 italic 50px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('RPX', 90, 35); tris(c, 520, 10, 44); c.fillStyle = '#fff'; c.fillText('ARENA RPX', 760, 35); tris(c, 1330, 10, 44); c.fillStyle = '#6cc6ff'; c.fillText('PORTO ALEGRE', 1560, 35); }), 10);
-  tira(28.62, 12.1, 28.62, 13.2, cv(4096, 64, function (c, w, hh) { c.fillStyle = '#08254c'; c.fillRect(0, 0, w, hh); c.font = '700 46px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#d5ecff'; for (var i = 0; i < 4; i++) { c.fillText('ARENA RPX', 60 + i * 1024, 34); c.fillStyle = '#58b8f0'; c.fillText('ESCRITÓRIO', 480 + i * 1024, 34); tris(c, 800 + i * 1024, 14, 36); c.fillStyle = '#d5ecff'; } }), 5);
-  tira(33.22, 19.85, 33.22, 20.95, cv(2048, 64, function (c, w, hh) { c.fillStyle = '#071d3e'; c.fillRect(0, 0, w, hh); c.fillStyle = '#2b87cf'; c.fillRect(0, 54, w, 5); c.font = '700 42px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#b9dfff'; c.fillText('ARENA RPX', 80, 30); tris(c, 520, 10, 36); c.fillStyle = '#b9dfff'; c.fillText('PORTO ALEGRE', 1080, 30); }), 10);
-  tira(36.7, 16.6, 36.7, 19.1, cv(2048, 96, function (c, w, hh) { c.fillStyle = '#111c2c'; c.fillRect(0, 0, w, hh); for (var i = 0; i < 32; i++) { var q = R(); c.fillStyle = q < .55 ? '#f2d9a0' : q < .75 ? '#8fb8d6' : '#22354a'; c.fillRect(i * 64 + 3, 12, 58, 70); if (q < .55) { c.fillStyle = 'rgba(70,45,20,.5)'; for (var k = 0; k < 3; k++) c.fillRect(i * 64 + 8 + R() * 46, 46 + R() * 10, 7, 36); } c.fillStyle = '#0c1522'; c.fillRect(i * 64 + 31, 12, 2, 70); } }), 6);
+  tira(28.12, 11.52, 28.12, 12.52, cv(4096, 64, function (c, w, hh) { c.fillStyle = '#08254c'; c.fillRect(0, 0, w, hh); c.font = '700 46px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#d5ecff'; for (var i = 0; i < 4; i++) { c.fillText('ARENA RPX', 60 + i * 1024, 34); c.fillStyle = '#58b8f0'; c.fillText('ESCRITÓRIO', 480 + i * 1024, 34); tris(c, 800 + i * 1024, 14, 36); c.fillStyle = '#d5ecff'; } }), 4, { u0: 3.5 / NB, u1: 1 - 3.5 / NB });
+  // painel de LED na frente dos camarotes
+  tira(31.12, 16.02, 31.12, 16.98, cv(4096, 128, function (c, w, hh) { c.fillStyle = '#05080d'; c.fillRect(0, 0, w, hh); c.scale(2, 2); c.textBaseline = 'middle'; for (var i = 0; i < 4; i++) { var x = i * 512; c.font = '800 italic 50px ' + F; c.fillStyle = '#f4f8fb'; c.fillText('RPX', x + 40, 34); c.font = '700 34px ' + F; c.fillStyle = '#6cc6ff'; c.fillText('ARENA RPX', x + 220, 34); tris(c, x + 436, 14, 36); } }), 14);
+  tira(34.22, 20.17, 34.22, 21.07, cv(2048, 64, function (c, w, hh) { c.fillStyle = '#071d3e'; c.fillRect(0, 0, w, hh); c.fillStyle = '#2b87cf'; c.fillRect(0, 54, w, 5); c.font = '700 42px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#b9dfff'; c.fillText('ARENA RPX', 80, 30); tris(c, 520, 10, 36); c.fillStyle = '#b9dfff'; c.fillText('PORTO ALEGRE', 1080, 30); }), 10);
+  tira(35.92, 18.65, 35.92, 20.58, cv(2048, 96, function (c, w, hh) { c.fillStyle = '#111c2c'; c.fillRect(0, 0, w, hh); for (var i = 0; i < 32; i++) { var q = R(); c.fillStyle = q < .55 ? '#f2d9a0' : q < .75 ? '#8fb8d6' : '#22354a'; c.fillRect(i * 64 + 3, 12, 58, 70); if (q < .55) { c.fillStyle = 'rgba(70,45,20,.5)'; for (var k = 0; k < 3; k++) c.fillRect(i * 64 + 8 + R() * 46, 46 + R() * 10, 7, 36); } c.fillStyle = '#0c1522'; c.fillRect(i * 64 + 31, 12, 2, 70); } }), 6);
   // fachada de vidro: montantes, faixas entre andares, janelas acesas e banhos de luz azul
   var fachada = tira(0, 7.1, 0, 21.2, cv(4096, 512, function (c, w, hh) {
     var gr0 = c.createLinearGradient(0, 0, 0, hh); gr0.addColorStop(0, '#04133a'); gr0.addColorStop(.5, '#061f66'); gr0.addColorStop(1, '#04164a'); c.fillStyle = gr0; c.fillRect(0, 0, w, hh);
@@ -177,17 +183,17 @@ window.CriarArena = function (T, celular) {
       [-2.5, -1.5, 1.5, 2.5].forEach(function (b) { c.fillStyle = BR; c.fillRect(X(b) - 15, 0, 30, H); });
       if (LG) c.drawImage(LG, M - 400, H * .5 - 162, 800, 324);      // marca pintada nos degraus, já corrigida para a inclinação
     });
-    tx.wrapS = T.ClampToEdgeWrapping; var a = ANEIS[0], v = [], uv = [], ix = [], n = 112, sh = [];
-    for (var f = 0; f < a.n; f++) for (var parte = 0; parte < 2; parte++) { var o = v.length / 3, rA = a.r0 + a.d * (f + parte) - .015, rB = a.r0 + a.d * (f + 1) - .015, yA = a.y0 + a.h * f + .015, yB = yA + (parte ? a.h : 0), vA = f / a.n + (parte ? .72 : 0) / a.n, vB = (f + (parte ? 1 : .72)) / a.n;
+    tx.wrapS = T.ClampToEdgeWrapping; var a = NORTE_, nd = ANEIS[0].n, v = [], uv = [], ix = [], n = 112, sh = [];
+    for (var f = 0; f < a.n; f++) for (var parte = 0; parte < 2; parte++) { var o = v.length / 3, rA = a.r0 + a.d * (f + parte) - .015, rB = a.r0 + a.d * (f + 1) - .015, yA = a.y0 + a.h * f + .015, yB = yA + (parte ? a.h : 0), vA = (f + (parte ? .72 : 0)) / nd, vB = (f + (parte ? 1 : .72)) / nd;
       for (var i = 0; i <= n; i++) { var x = i / n, u = (x * 7 - 3.5) / NB; P(u, rA, yA, v1); v.push(v1.x, yA, v1.z); P(u, rB, yB, v1); v.push(v1.x, yB, v1.z); uv.push(x, vA, x, vB); sh.push(parte ? .62 : .84, parte ? .74 : 1); if (i) { var k = o + i * 2; ix.push(k - 2, k - 1, k, k, k - 1, k + 1); } } }
     var ge = geo(v, null, ix); ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); ge.setAttribute('sh', new T.BufferAttribute(new Float32Array(sh), 1));
     var m = new T.Mesh(ge, new T.ShaderMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -60, uniforms: CL.uni({ m: { value: tx }, foco: U.foco, luz: U.luz }), vertexShader: 'attribute float sh;varying vec2 u;varying float s;varying vec3 p;void main(){u=uv;s=sh;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: CL.GLSL + 'uniform sampler2D m;uniform vec4 foco;uniform float luz;varying vec2 u;varying float s;varying vec3 p;void main(){vec3 c=texture2D(m,u).rgb*s*luz*.96;c=mix(c,c*(ambC*1.35+solC*solNaBoca(p)*.9),dia);float r=length(p-foco.xyz);c*=mix(1.,.72+.5*exp(-r*r/26.),foco.w);gl_FragColor=vec4(c,1.);}' })); g.add(m); tx.encoding = T.LinearEncoding;
     // barras de apoio
     var bx = function (x, y, w, hh) { var q = new T.BoxGeometry(w, hh, .05); q.translate(x, y, 0); return q; }, ps = [bx(0, 1.02, 2.5, .05), bx(-1.23, .5, .05, 1.0), bx(1.23, .5, .05, 1.0)], bv = [], bi = []; ps.forEach(function (q) { var o = bv.length / 3; bv.push.apply(bv, q.attributes.position.array); q.index.array.forEach(function (i) { bi.push(i + o); }); });
-    var L = [], O = new T.Object3D(); for (f = 1; f < 22; f += 3) for (var b = -3; b <= 3; b++) { var q = f % 2 ? [-.30, 0, .30] : [-.17, .17]; q.forEach(function (e) { var u = (b + e) / NB; P(u, a.r0 + a.d * f + .12, a.y0 + a.h * f, v1); O.position.copy(v1); O.rotation.y = Math.atan2(_b[2], _b[3]); O.updateMatrix(); L.push(O.matrix.clone()); }); }
+    var L = [], O = new T.Object3D(); for (f = 1; f < 26; f += 3) for (var b = -3; b <= 3; b++) { var q = f % 2 ? [-.30, 0, .30] : [-.17, .17]; q.forEach(function (e) { var u = (b + e) / NB; P(u, a.r0 + a.d * f + .12, a.y0 + a.h * f, v1); O.position.copy(v1); O.rotation.y = Math.atan2(_b[2], _b[3]); O.updateMatrix(); L.push(O.matrix.clone()); }); }
     var im = new T.InstancedMesh(geo(bv, null, bi), new T.MeshBasicMaterial({ color: 0x5f7387 }), L.length); barras = im; L.forEach(function (q, i) { im.setMatrixAt(i, q); }); im.frustumCulled = false; g.add(im);
     // letreiro sobre o setor e faixas na grade da frente
-    tira(28.58, 10.72, 28.58, 12.12, cv(4096, 116, function (c, w, hh) { c.fillStyle = '#0d7cc4'; c.fillRect(0, 0, w, hh); c.fillStyle = '#080c12'; c.fillRect(0, hh - 22, w, 22); c.textBaseline = 'middle'; c.font = '800 ' + 118 + 'px "Roboto",Arial,sans-serif'; c.fillStyle = '#f4f8fb'; var t = ['ARENA RPX', 'ESCRITÓRIO', 'PORTO', 'ALEGRE'], s = ['#cfd8e0', '#cfd8e0', '#cfd8e0'], g0 = 130, W2 = t.reduce(function (x, y) { return x + c.measureText(y).width; }, 0), e = (w - 140) / (W2 + g0 * 3), x = 70; t.forEach(function (k, i) { c.save(); c.translate(x, 62); c.scale(e, .98); c.fillStyle = '#f4f8fb'; c.fillText(k, 0, 0); x += c.measureText(k).width * e; c.restore(); if (i < 3) { estrela(c, x + g0 * e / 2, 58, 46, 48, s[i]); x += g0 * e; } }); }), 1, { u0: -2.2 / NB, u1: 2.2 / NB, n: 60, mat: { side: T.BackSide } });
+    tira(34.78, 12.2, 34.78, 14.3, cv(4096, 128, function (c, w, hh) { c.fillStyle = '#0b1019'; c.fillRect(0, 0, w, hh); c.textBaseline = 'middle'; c.font = '800 108px "Roboto",Arial,sans-serif'; c.fillStyle = '#f4f8fb'; var t = ['ARENA RPX', 'ESCRITÓRIO', 'PORTO', 'ALEGRE'], s = ['#cfd8e0', '#cfd8e0', '#cfd8e0'], g0 = 130, W2 = t.reduce(function (x, y) { return x + c.measureText(y).width; }, 0), e = (w - 140) / (W2 + g0 * 3), x = 70; t.forEach(function (k, i) { c.save(); c.translate(x, 74); c.scale(e, .98); c.fillStyle = '#f4f8fb'; c.fillText(k, 0, 0); x += c.measureText(k).width * e; c.restore(); if (i < 3) { estrela(c, x + g0 * e / 2, 70, 42, 44, s[i]); x += g0 * e; } }); }), 1, { u0: -2.2 / NB, u1: 2.2 / NB, n: 60, mat: { side: T.BackSide } });
     ['PORTO ALEGRE', 'ARENA RPX', 'ESCRITÓRIO RPX', 'ARENA RPX', 'PORTO ALEGRE'].forEach(function (k, i) { tira(13.62, 1.5, 13.62, 2.42, cv(1024, 92, function (c, w, hh) { c.fillStyle = '#0d7cc4'; c.fillRect(0, 0, w, hh); c.fillStyle = '#080c12'; c.fillRect(0, 0, w, 9); c.fillRect(0, hh - 9, w, 9); c.font = '800 58px ' + F; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k, w / 2, 48, 800);  }), 1, { u0: (i - 2.44) / NB, u1: (i - 1.56) / NB, n: 14, mat: { side: T.BackSide } }); });
   })();
 
@@ -224,8 +230,8 @@ window.CriarArena = function (T, celular) {
   [-14, 14].forEach(function (x) { var az = new T.MeshLambertMaterial({ color: 0x0f66b4, emissive: 0x06264a }), m = new T.Mesh(new T.BoxGeometry(11, .12, 2), az); m.position.set(x, 2.15, -39); g.add(m); m = new T.Mesh(new T.BoxGeometry(11, 2.1, .1), new T.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: .22, depthWrite: false })); m.position.set(x, 1.1, -39.95); g.add(m); for (var i = 0; i < 12; i++) { m = new T.Mesh(new T.BoxGeometry(.6, .9, .6), az); m.position.set(x - 4.95 + i * .9, .45, -39.2); g.add(m); } });
 
   // ---- guarda-corpos de vidro e placas numeradas das saídas do anel superior
-  [[13.8, 1.5], [30.1, 13.35], [35.2, 20.95]].forEach(function (q) { tira(q[0], q[1], q[0], q[1] + .95, null, 1, { mat: { map: null, color: 0xa9d2f0, transparent: true, opacity: .13, depthWrite: false } }); tira(q[0], q[1] + .95, q[0], q[1] + 1.03, null, 1, { mat: { map: null, color: 0xb9c8d8 } }); });
-  (function () { var c = document.createElement('canvas'); c.width = c.height = 768; var x = c.getContext('2d'), a = ANEIS[2], v = [], uv = [], ix = []; x.fillStyle = '#0a1420'; x.fillRect(0, 0, 768, 768); x.fillStyle = '#fff'; x.font = '800 74px ' + F; x.textAlign = 'center'; x.textBaseline = 'middle';
+  [[13.8, 1.5], [28.9, 12.55, 1], [31.6, 17.1], [35.2, 20.95]].forEach(function (q) { var tr = q[2] ? { u0: 3.5 / NB, u1: 1 - 3.5 / NB } : {}; tira(q[0], q[1], q[0], q[1] + .95, null, 1, Object.assign({ mat: { map: null, color: 0xa9d2f0, transparent: true, opacity: .13, depthWrite: false } }, tr)); tira(q[0], q[1] + .95, q[0], q[1] + 1.03, null, 1, Object.assign({ mat: { map: null, color: 0xb9c8d8 } }, tr)); });
+  (function () { var c = document.createElement('canvas'); c.width = c.height = 768; var x = c.getContext('2d'), a = ANEIS[3], v = [], uv = [], ix = []; x.fillStyle = '#0a1420'; x.fillRect(0, 0, 768, 768); x.fillStyle = '#fff'; x.font = '800 74px ' + F; x.textAlign = 'center'; x.textBaseline = 'middle';
     for (var b = 0; b < 36; b++) { var cx = b % 6, cy = Math.floor(b / 6), o = b * 4; x.fillText(String(a.cent + (b + NB - 1) % NB + 1), cx * 128 + 64, cy * 128 + 68); P((b - .5) / NB, a.r0 + a.d * 10.75, 0, v1); var tx = -_b[3], tz = _b[2], y = a.y0 + a.h * 6 + 2.25; [[-1.05, 0], [1.05, 0], [1.05, .8], [-1.05, .8]].forEach(function (k) { v.push(v1.x + tx * k[0], y + k[1], v1.z + tz * k[0]); }); uv.push(cx / 6, 1 - (cy + .82) / 6, (cx + 1) / 6, 1 - (cy + .82) / 6, (cx + 1) / 6, 1 - (cy + .22) / 6, cx / 6, 1 - (cy + .22) / 6); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     var ge = geo(v, null, ix), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); g.add(new T.Mesh(ge, new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, toneMapped: false }))); })();
 
@@ -250,5 +256,5 @@ window.CriarArena = function (T, celular) {
     CL.ouvir(function (n) { noturnos.forEach(function (m) { m.material.visible = n !== 'dia'; }); });
   }
   function cobrir(v) { teto.visible = v; ['cobertura', 'aros', 'trelica', 'apoios', 'caixas'].forEach(function (n) { (partes[n] || []).forEach(function (o) { o.visible = v; }); }); refl.visible = v; }
-  return { T: T, grupo: g, P: P, tira: tira, cv: cv, geo: geo, normal: function () { return _b; }, EX: EX, nE: nE, T3: T3, dados: D_, estrela: estrela, inversa: inversa, ANEIS: ANEIS, NB: NB, total: N, fileiras: fileiras, lado: lado, quad: quad, visitante: visitante, setor: setor, numero: numero, eGeral: eGeral, cadeira: cadeira, apontar: apontar, detalhar: detalhar, selecionar: selecionar, realcar: realcar, torcida: torcida, uniformes: U, placar: placar, telao: telao, telaoTx: tt, leds: leds, barras: barras, estrutura: estrutura, cobrir: cobrir, teloes: teloes, partes: partes, escP: escP };
+  return { T: T, grupo: g, P: P, tira: tira, cv: cv, geo: geo, normal: function () { return _b; }, EX: EX, nE: nE, T3: T3, dados: D_, estrela: estrela, inversa: inversa, ANEIS: ANEIS, anelDe: anelDe, existe: existe, NB: NB, total: N, fileiras: fileiras, lado: lado, quad: quad, visitante: visitante, setor: setor, numero: numero, eGeral: eGeral, cadeira: cadeira, apontar: apontar, detalhar: detalhar, selecionar: selecionar, realcar: realcar, torcida: torcida, uniformes: U, placar: placar, telao: telao, telaoTx: tt, leds: leds, barras: barras, estrutura: estrutura, cobrir: cobrir, teloes: teloes, partes: partes, escP: escP };
 };
