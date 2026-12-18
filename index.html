@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-modo="arena">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RPX · Escritório da equipe</title>
+<title>Arena RPX</title>
+<meta name="description" content="Arena RPX: o estádio, o bairro em volta e o escritório da equipe no gramado, em 3D.">
+<meta name="theme-color" content="#081a36">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#040a14;overflow:hidden;font-family:Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -74,20 +76,75 @@ html,body{height:100%;background:#040a14;overflow:hidden;font-family:Figtree,sys
   .s{font-size:9.5px;padding:5px 10px}
 }
 @media (max-width:640px){[data-rotulos=c] .p:not(.longe) small{display:inline}}
+
+/* ---- Arena: navegação ---- */
+#topo{height:18vh;background:linear-gradient(180deg,rgba(4,14,32,.72),rgba(4,14,32,0))}
+#logo{transition:opacity .4s}
+#abrir-equipe{display:none}[data-modo=escritorio] #abrir-equipe{display:block}
+#base{position:fixed;left:0;right:0;bottom:0;height:20vh;pointer-events:none;background:linear-gradient(0deg,rgba(4,14,32,.72),rgba(4,14,32,0))}
+#doca{position:fixed;z-index:5;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;background:rgba(4,12,26,.92);border:1px solid rgba(124,192,255,.28);border-radius:14px;padding:5px;gap:3px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+#doca button{display:flex;align-items:center;gap:9px;border:0;border-radius:10px;background:transparent;color:#dcebff;font:700 14px/1 Figtree,sans-serif;padding:14px 17px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+#doca svg,#zoom svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#doca button:hover{background:rgba(70,150,255,.16)}
+#doca button[aria-pressed=true]{background:#1b6fe0;color:#fff}
+#doca .meta{background:#eaf4ff;color:#06162e}#doca .meta:hover{background:#fff}
+:is(#doca,#zoom,#lista) button:focus-visible,.pino:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#zoom{position:fixed;z-index:4;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;background:rgba(4,12,26,.88);border:1px solid rgba(124,192,255,.28);border-radius:12px;overflow:hidden}
+#zoom button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#dcebff;cursor:pointer}#zoom button:hover{background:rgba(70,150,255,.2)}
+#lista{position:fixed;z-index:6;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);width:min(340px,calc(100vw - 24px));max-height:52vh;overflow:auto;background:rgba(4,12,26,.96);border:1px solid rgba(124,192,255,.32);border-radius:14px;padding:6px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#lista[hidden]{display:none}
+#lista button{display:flex;justify-content:space-between;gap:16px;width:100%;border:0;background:none;color:#fff;font:700 14px/1.2 Figtree,sans-serif;text-align:left;border-radius:9px;padding:13px 12px;cursor:pointer}
+#lista button small{font-weight:500;font-size:13px;color:#9fc4ee;white-space:nowrap}#lista button:hover{background:rgba(70,150,255,.18)}
+#pinos{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pino{position:absolute;left:0;top:0;border:0;background:none;padding:0;color:#fff;font:700 13px/1 Figtree,sans-serif;white-space:nowrap;transition:opacity .3s;pointer-events:none}
+.pino span{display:block;background:rgba(4,12,26,.88);border:1px solid rgba(124,192,255,.4);border-radius:8px;padding:8px 11px}
+.pino::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:26px;background:linear-gradient(#a9d4ff,rgba(169,212,255,.15))}
+button.pino{pointer-events:auto;cursor:pointer}button.pino span{background:#1b6fe0;border-color:#a9d4ff}button.pino:hover span{background:#2f83f5}
+#credito{position:fixed;z-index:4;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:500 11.5px/1.35 Figtree,sans-serif;color:#9db6d6}#credito a{color:inherit}
+[data-modo=escritorio] #credito{display:none}
+#carga{position:fixed;inset:0;z-index:20;background:#061226;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .7s;color:#cfe2fa;font:600 14px/1.4 Figtree,sans-serif}
+#carga img{width:190px}#carga i{display:block;width:190px;height:3px;border-radius:3px;background:#16304f;overflow:hidden}#carga b{display:block;height:100%;width:8%;background:#2E90FF;transition:width .5s}
+#carga.fim{opacity:0;pointer-events:none}
+#grito{position:fixed;z-index:7;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;text-align:center;color:#fff;font:900 clamp(40px,8.5vw,116px)/.95 Figtree,sans-serif;letter-spacing:-.02em;text-shadow:0 6px 40px rgba(10,60,160,.9);transition:opacity .35s,transform .5s cubic-bezier(.2,1.3,.4,1)}
+#grito.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media (max-width:640px){
+  #doca{left:8px;right:8px;transform:none;bottom:max(8px,env(safe-area-inset-bottom));padding:4px;gap:2px}
+  #doca button{flex:1;flex-direction:column;gap:6px;font-size:11px;padding:9px 2px 8px;min-width:0}
+  #zoom{display:none}#credito{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 68px);left:12px;font-size:10.5px}
+  #lista{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}
+  .pino{font-size:11.5px}.pino span{padding:7px 9px}
+}
+@media (prefers-reduced-motion:reduce){#grito,#carga,#doca button{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="cena" aria-label="Escritório 3D da equipe RPX no gramado de um estádio"></canvas>
+<canvas id="cena" aria-label="Arena RPX em 3D, com o bairro em volta e o escritório no gramado. Arraste para girar e use a roda ou a pinça para aproximar."></canvas>
 <div id="rotulos"></div>
 <div id="topo"></div>
+<div id="base"></div>
 <img id="logo" alt="RPX">
+<div id="pinos"></div>
+<div id="grito" role="status" aria-live="polite"></div>
+<div id="zoom"><button type="button" data-z="1" aria-label="Aproximar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-z="-1" aria-label="Afastar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" data-z="0" aria-label="Voltar à vista inicial"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button></div>
+<div id="lista" hidden></div>
+<nav id="doca" aria-label="Navegação da Arena">
+<button type="button" data-ir="arena" aria-pressed="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="9" ry="4.5"/><path d="M3 9v6c0 2.5 4 4.5 9 4.5s9-2 9-4.5V9"/><ellipse cx="12" cy="9" rx="4.2" ry="1.8"/></svg>Arena</button>
+<button type="button" data-ir="bairro" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.500M15 6.500V20"/></svg>Bairro</button>
+<button type="button" data-ir="escritorio" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="11" rx="1.500"/><path d="M8 20h8M12 16v4"/></svg>Escritório</button>
+<button type="button" data-ir="salas" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 20V5l9-2v17M13 8h7v12M2.500 20h19M9 11v2"/></svg>Salas</button>
+<button type="button" data-ir="meta" class="meta"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4.500c0 3 1.500 5 3.800 5M16 5h3.500c0 3-1.500 5-3.800 5M12 13v4M8.500 20h7"/></svg>Meta batida</button>
+</nav>
+<div id="credito">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+<div id="carga"><img id="carga-logo" alt="RPX"><i><b></b></i><span>Montando a Arena</span></div>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/meshopt_decoder.js"></script>
 <script src="vendor/RoomEnvironment.js"></script>
 <script src="logo.js"></script>
+<script src="entorno.js"></script>
 <script src="app.js"></script>
+<script src="navega.js"></script>
 <script src="painel.js"></script>
 <script src="equipe.js"></script>
 </body>

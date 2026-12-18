@@ -1,4 +1,5 @@
-/* RPX · escritório 3D. A cena da equipe sai de equipe.js (gerado por atualizar.py). */
+/* RPX · Arena: escritório 3D dentro do estádio, com o entorno real (entorno.js) e a navegação (navega.js).
+   Derivado de app.js. A cena da equipe sai de equipe.js (gerado por atualizar.py). */
 (function () {
   'use strict';
   var T = THREE;
@@ -14,9 +15,8 @@
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   var scene = new T.Scene();
-  scene.background = new T.Color(0x040a14);
-  scene.fog = new T.Fog(0x061226, 140, 300);
-  var camera = new T.PerspectiveCamera(32, 1, 0.5, 600);
+  scene.fog = new T.Fog(0x0b1d3a, 140, 300);
+  var camera = new T.PerspectiveCamera(32, 1, 0.5, 9000);
   var controls = new T.OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.minDistance = 14; controls.maxDistance = 140;
@@ -45,8 +45,8 @@
   var MOD = 'modelos/', MODULOS = {}, PRONTO = false;
   var loader = new T.GLTFLoader(); if (window.MeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
   function carregaScript(src) { return new Promise(function (ok, erro) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); }
-  function glb(nome) {
-    var pronto = window.RPX_GLB && window.RPX_GLB[nome] ? Promise.resolve() : carregaScript(MOD + nome + '.glb.js');
+  function glb(nome, pasta) {
+    var pronto = window.RPX_GLB && window.RPX_GLB[nome] ? Promise.resolve() : carregaScript((pasta || MOD) + nome + '.glb.js');
     return pronto.then(function () {
       var b = atob(window.RPX_GLB[nome]), u = new Uint8Array(b.length);
       for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -60,17 +60,33 @@
       var raiz = o; while (raiz.parent && raiz.parent !== g.scene) raiz = raiz.parent;
       var m = o.material;
       if (raiz.name === 'estadio_arquibancada') {
-        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: new T.Color(0x5d7690) });
+        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: new T.Color(0x5d7690), side: T.DoubleSide });
       } else if (o.geometry.attributes.color) {
         var cor = m.color.clone().multiplyScalar(ganho * 0.8);
         if (raiz.name === 'gramado') cor.multiply(new T.Color(0.45, 0.62, 0.7));
         else if (raiz.name !== 'linhas_campo') cor.multiplyScalar(1.7);
-        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: cor, vertexColors: true });
+        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: cor, vertexColors: true, side: T.DoubleSide });
       } else {
         o.material = new T.MeshBasicMaterial({ color: m.emissive && m.emissive.getHex() ? m.emissive : m.color });
       }
     });
     scene.add(g.scene);
+  }
+
+  // parte de fora (Blender, arena/scripts/exportar_arena.py): luz assada nos vértices, um ganho por peça
+  var fora = new T.Group(); fora.name = 'fora'; scene.add(fora);
+  var FORCA = { frente_arquibancada: 1.2, frente_cadeiras: 4.5, frente_placas: 0.5, cobertura_casca: 1.5, cobertura_nervuras: 0.75, fachada: 1.25, fachada_brises: 0.8, esplanada: 1.25, guarda_corpo: 2.2, postes: 0.5, bilheterias: 1.1, publico: 1.6 };
+  function montarFora(g) {
+    var G = (window.RPX_ARENA || { ganhos: {} }).ganhos;
+    g.scene.traverse(function (o) {
+      if (!o.isMesh) return;
+      var raiz = o; while (raiz.parent && raiz.parent !== g.scene) raiz = raiz.parent;
+      var m = o.material, emite = m.emissive && m.emissive.getHex();
+      if (o.geometry.attributes.color && !emite) o.material = new T.MeshBasicMaterial({ color: m.color.clone().multiplyScalar((G[raiz.name] || 1) * (FORCA[raiz.name] || 1)), vertexColors: true, side: T.DoubleSide });
+      else o.material = new T.MeshBasicMaterial({ color: (emite ? m.emissive : m.color).clone().multiplyScalar(/azul/.test(m.name) ? 1.7   : /vitrine/.test(m.name) ? 1.1 : 1.5), side: T.DoubleSide });
+      o.material.name = m.name;
+    });
+    fora.add(g.scene);
   }
 
   // ---------- logo RPX no alto (fixo na tela) ----------
@@ -182,8 +198,8 @@
     g.lineWidth = 2.5 * esc2; g.strokeStyle = opt.borda || '#2E90FF'; g.stroke();
     var y = pad - 6 * esc2;
     linhas.forEach(function (l) { g.font = (l.peso || 700) + ' ' + l.tam * esc2 + 'px Figtree, "Helvetica Neue", Arial, sans-serif';
-      g.letterSpacing = (l.esp || 0) * esc2 + 'px'; g.fillStyle = l.cor || '#fff'; g.textAlign = 'center'; g.textBaseline = 'top';
-      g.fillText(l.t, c.width / 2, y); y += l.tam * esc2 * 1.25; });
+      g.letterSpacing = (l.esp || 0) * esc2 + 'px'; g.fillStyle = l.cor || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(l.t, c.width / 2 + (l.esp || 0) * esc2 / 2, y + l.tam * esc2 * 0.66); y += l.tam * esc2 * 1.25; });
     var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
     return { tex: t, ratio: c.width / c.height };
   }
@@ -210,6 +226,7 @@
   function focar(obj) {
     obj.updateWorldMatrix(true, false); var alvo = new T.Vector3(0, 1.1, 0); obj.localToWorld(alvo);
     var dir = camera.position.clone().sub(controls.target).normalize();
+    if (window.RPX.aoFocar) window.RPX.aoFocar(obj);
     voo = { t: 0, de: { p: camera.position.clone(), a: controls.target.clone() }, para: { p: alvo.clone().addScaledVector(dir, 9), a: alvo } };
     mexido = true;
   }
@@ -230,7 +247,7 @@
   }
 
   function sala(dados, cx, cz, tam, idsAntigos) {
-    var g = new T.Group(); g.position.set(cx, 0, cz); escritorio.add(g);
+    var g = new T.Group(); g.position.set(cx, 0, cz); escritorio.add(g); SALAS[dados.nome] = { g: g, w: tam.w, d: tam.d, n: dados.agentes.length };
     var w = tam.w, d = tam.d, h = ALT;
     var piso = peca('sala_piso'); piso.scale.set(w, 1, d);
     piso.traverse(function (c) { if (c.isMesh) { c.castShadow = false; if (c.material.map) { var m = c.material = c.material.clone();
@@ -316,18 +333,18 @@
     return caixas.filter(function (c) { return c.s; });
   }
 
-  var dadosAtuais = '', idsVistos = null;
+  var dadosAtuais = '', idsVistos = null, SALAS = {}, ILHA = null;
   function montar(dados) {
     // limpa
     while (escritorio.children.length) escritorio.remove(escritorio.children[0]);
-    rotulos.innerHTML = ''; ancoras = []; tracosDados = [];
+    rotulos.innerHTML = ''; ancoras = []; tracosDados = []; SALAS = {};
     tracos = null; nPosto = 0;
     var novosIds = {};
     (dados.salas || []).forEach(function (s) { novosIds['sala:' + s.nome] = 1; s.agentes.forEach(function (a) { novosIds[a.id] = 1; }); });
     if (dados.centro) novosIds[dados.centro.id] = 1;
 
     // ilha central: piso de madeira, friso ciano, mesa da gestora (Blender) e a pessoa do centro
-    var ilha = new T.Group(); escritorio.add(ilha);
+    var ilha = new T.Group(); escritorio.add(ilha); ILHA = ilha;
     var pi = peca('sala_piso'); pi.scale.set(4.2, 0.6, 3.2); pi.traverse(function (c) { if (c.isMesh && c.material.map) { var m = c.material = c.material.clone();
       ['map', 'normalMap', 'roughnessMap', 'metalnessMap'].forEach(function (k) { if (m[k]) { m[k] = m[k].clone(); m[k].repeat.multiply(new T.Vector2(4.2, 3.2)); m[k].needsUpdate = true; } }); } });
     ilha.add(pi);
@@ -388,7 +405,7 @@
     tracos.instanceMatrix.needsUpdate = true;
   }
 
-  var mexido = false, caixaVista = null;
+  var mexido = false, caixaVista = null, vista = null;
   controls.addEventListener('start', function () { mexido = true; });
   function enquadrar(minX, maxX, minZ, maxZ) {
     if (minX !== undefined) caixaVista = [(minX - 1) * ESC, (maxX + 1) * ESC, (minZ - 1) * ESC, (maxZ + 1) * ESC];
@@ -404,11 +421,11 @@
     var dist = 10, p = new T.Vector3();
     for (; dist < 220; dist += 0.5) {
       cam.position.copy(alvo).addScaledVector(dir, dist); cam.lookAt(alvo); cam.updateMatrixWorld(true);
-      var ok = cantos.every(function (c) { p.copy(c).project(cam); return Math.abs(p.x) < 0.99 && p.y > -0.97 && p.y < yMax; });
+      var ok = cantos.every(function (c) { p.copy(c).project(cam); return Math.abs(p.x) < 0.99 && p.y > (comp ? -0.76 : -0.74) && p.y < yMax; });
       if (ok) break;
     }
-    controls.maxDistance = Math.max(90, dist * 2);
-    if (mexido) return;
+    vista = { p: alvo.clone().addScaledVector(dir, dist), a: alvo.clone(), max: Math.max(dist * 1.05, Math.min(95, Math.max(70, dist * 1.35))) };
+    if (mexido || window.RPX.modo !== 'escritorio') return;
     controls.target.copy(alvo);
     camera.position.copy(alvo).addScaledVector(dir, dist);
     controls.update();
@@ -417,6 +434,7 @@
   // ---------- rótulos na tela ----------
   var v = new T.Vector3();
   function posicionarRotulos() {
+    var dentro = window.RPX.rotulosVisiveis; rotulos.style.display = dentro ? '' : 'none'; if (!dentro) return;
     var W = innerWidth, H = innerHeight, itens = [];
     for (var i = 0; i < ancoras.length; i++) {
       var a = ancoras[i]; v.copy(a.local); a.obj.localToWorld(v); v.project(camera);
@@ -456,7 +474,7 @@
   var eraCompacto = null;
   function tamanho() {
     var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.fov = compacto() ? 44 : 32; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.fov = compacto() ? 44 : 32; camera.updateProjectionMatrix(); if (window.RPX && window.RPX.entorno) window.RPX.entorno.tamanho(h * renderer.getPixelRatio(), camera.fov);
     if (eraCompacto !== null && eraCompacto !== compacto() && base) { ultimoMontado = ''; render(); }
     eraCompacto = compacto();
   }
@@ -472,9 +490,10 @@
         if (o.userData.cresce >= 1) delete o.userData.cresce;
       }
     });
+    if (window.RPX.antes) window.RPX.antes(dt);
     if (voo) { voo.t = Math.min(1, voo.t + dt / (reduzido ? 0.01 : 0.9)); var k = 1 - Math.pow(1 - voo.t, 3);
       camera.position.lerpVectors(voo.de.p, voo.para.p, k); controls.target.lerpVectors(voo.de.a, voo.para.a, k); if (voo.t >= 1) voo = null; }
-    controls.update(); renderer.render(scene, camera); posicionarRotulos();
+    if (controls.enabled) controls.update(); if (window.RPX.antesDoDesenho) window.RPX.antesDoDesenho(dt); renderer.render(scene, camera); posicionarRotulos();
     requestAnimationFrame(quadro);
   }
   requestAnimationFrame(quadro);
@@ -524,20 +543,27 @@
     if (s === dadosAtuais) return;
     dadosAtuais = s; base = dados; render();
   };
-  window.RPX = { camera: camera, controls: controls, peleDe: peleDe, base: function () { return base; }, efetivo: efetivo, edicoes: edicoes, salvarEdicoes: salvarEdicoes, render: render };
+  window.RPX = { T: T, scene: scene, renderer: renderer, fora: fora, escritorio: escritorio, celular: celular, reduzido: reduzido, compacto: compacto, modo: 'arena', rotulosVisiveis: false,
+    salas: function () { return SALAS; }, ilha: function () { return ILHA; }, vista: function () { return vista; }, pararVoo: function () { voo = null; }, marcarMexido: function (v) { mexido = v; }, temEscritorio: function () { return PRONTO && !!vista; },
+    camera: camera, controls: controls, peleDe: peleDe, base: function () { return base; }, efetivo: efetivo, edicoes: edicoes, salvarEdicoes: salvarEdicoes, render: render };
   // carrega os módulos e só então monta a cena
   var VARS = ['feminino-longo', 'feminino-coque', 'masculino-curto', 'neutro-curto'];
-  carregaScript(MOD + 'modulos.js').then(function () {
-    var inf = window.RPX_MODULOS || {};
-    return Promise.all([glb('estadio'), glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); }))).then(function (r) {
-      montarEstadio(r[0], (inf.estadio && inf.estadio.ganhoLuz) || 1);
-      r[1].scene.children.slice().forEach(function (o) { if (/^sala_/.test(o.name)) { var w = new T.Group(); w.name = o.name; w.add(o.clone(true)); KIT[o.name] = w; } });
-      PLANTA = new T.Group(); r[1].scene.children.forEach(function (o) { if (!/^sala_/.test(o.name)) PLANTA.add(o.clone(true)); });
-      CENTRAL = r[2].scene;
-      VARS.forEach(function (n, i) { MESAS[n] = r[3 + i].scene; CABECA[n] = medirCabeca(MESAS[n]); });
-      PRONTO = true; document.documentElement.setAttribute('data-modelos', '1'); render();
-    });
-  }).catch(function (e) { console.error('RPX: falha ao carregar modelos', e); });
+  // ordem de carga: cidade + estádio primeiro (já dá para navegar), pessoas e salas em seguida
+  function passo(n) { if (window.RPX.aoCarregar) window.RPX.aoCarregar(n); }
+  function respira() { return new Promise(function (ok) { setTimeout(ok, 20); }); }
+  var inf = {};
+  Promise.all([carregaScript(MOD + 'modulos.js').then(function () { inf = window.RPX_MODULOS || {}; }), carregaScript('bairro.js').then(function () { passo(0.35); })]).then(respira).then(function () {
+    window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); tamanho(); passo(0.55); return respira();
+  }).then(function () { return Promise.all([glb('arena_fora', 'modelos/'), glb('estadio')]); }).then(function (r) {
+    montarFora(r[0]); montarEstadio(r[1], (inf.estadio && inf.estadio.ganhoLuz) || 1); passo(1);
+    return Promise.all([glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); })));
+  }).then(function (r) {
+    r[0].scene.children.slice().forEach(function (o) { if (/^sala_/.test(o.name)) { var w = new T.Group(); w.name = o.name; w.add(o.clone(true)); KIT[o.name] = w; } });
+    PLANTA = new T.Group(); r[0].scene.children.forEach(function (o) { if (!/^sala_/.test(o.name)) PLANTA.add(o.clone(true)); });
+    CENTRAL = r[1].scene;
+    VARS.forEach(function (n, i) { MESAS[n] = r[2 + i].scene; CABECA[n] = medirCabeca(MESAS[n]); });
+    PRONTO = true; document.documentElement.setAttribute('data-modelos', '1'); render();
+  }).catch(function (e) { console.error('RPX: falha ao carregar modelos', e); if (window.RPX.aoFalhar) window.RPX.aoFalhar(); });
   setInterval(function () {
     var sc = document.createElement('script');
     sc.src = 'equipe.js?t=' + Date.now();
