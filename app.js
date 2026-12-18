@@ -1,4 +1,5 @@
 /* RPX · Arena: escritório 3D dentro do estádio, com o entorno real (entorno.js) e a navegação (navega.js).
+   Cenário: Arena nova (arena.js, festa.js, estatua.js, entorno.js).
    Derivado de app.js. A cena da equipe sai de equipe.js (gerado por atualizar.py). */
 (function () {
   'use strict';
@@ -15,7 +16,7 @@
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   var scene = new T.Scene();
-  scene.fog = new T.Fog(0x0b1d3a, 140, 300);
+  var PISO = 7;                                                     // o gramado fica 7 m acima da rua
   var camera = new T.PerspectiveCamera(32, 1, 0.5, 9000);
   var controls = new T.OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.07;
@@ -25,8 +26,8 @@
   controls.screenSpacePanning = false;
 
   scene.add(new T.HemisphereLight(0x6f9fe8, 0x08140c, 0.55));
-  [[-20, -8], [20, -8], [0, 12], [0, -4]].forEach(function (p) { var l = new T.PointLight(0x2E90FF, 0.35, 40, 1.6); l.position.set(p[0], 12, p[1]); scene.add(l); });
-  var quente = new T.PointLight(0xffd2a0, 0.5, 60, 1.4); quente.position.set(0, 10, 4); scene.add(quente);
+  [[-20, -8], [20, -8], [0, 12], [0, -4]].forEach(function (p) { var l = new T.PointLight(0x2E90FF, 0.35, 40, 1.6); l.position.set(p[0], PISO + 12, p[1]); scene.add(l); });
+  var quente = new T.PointLight(0xffd2a0, 0.5, 60, 1.4); quente.position.set(0, PISO + 10, 4); scene.add(quente);
   var sol = new T.DirectionalLight(0xd6e8ff, 0.55); sol.position.set(20, 60, 40); scene.add(sol);
   var contra = new T.DirectionalLight(0x3d7dff, 0.55); contra.position.set(-30, 30, -60); scene.add(contra);
 
@@ -37,16 +38,14 @@
   sol.shadow.mapSize.set(celular ? 1024 : 2048, celular ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03;
   scene.add(sol.target);
   var sombra = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.42 }));
-  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; sombra.receiveShadow = true; scene.add(sombra);
-  // o estádio só tem arquibancada atrás e dos lados: o giro fica nesse arco
-  controls.minAzimuthAngle = -1.15; controls.maxAzimuthAngle = 1.15;
+  sombra.rotation.x = -Math.PI / 2; sombra.position.y = PISO + 0.02; sombra.receiveShadow = true; scene.add(sombra);
 
   // ---------- módulos GLB feitos no Blender (blender/scripts/exportar_modulos.py) ----------
   var MOD = 'modelos/', MODULOS = {}, PRONTO = false;
   var loader = new T.GLTFLoader(); if (window.MeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
   function carregaScript(src) { return new Promise(function (ok, erro) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); }
-  function glb(nome, pasta) {
-    var pronto = window.RPX_GLB && window.RPX_GLB[nome] ? Promise.resolve() : carregaScript((pasta || MOD) + nome + '.glb.js');
+  function glb(nome, arena) {
+    var pronto = (arena ? carregaScript('modelos/' + nome + '.glb.js') : carregaScript(MOD + nome + '.glb.js')).then(function () { window.RPX_GLB = window.RPX_GLB || {}; if (arena) { window.RPX_GLB[nome] = window.ARENA_GLB[nome]; delete window.ARENA_GLB[nome]; } });
     return pronto.then(function () {
       var b = atob(window.RPX_GLB[nome]), u = new Uint8Array(b.length);
       for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -54,47 +53,12 @@
       return new Promise(function (ok, erro) { loader.parse(u.buffer, '', ok, erro); });
     });
   }
-  function montarEstadio(g, ganho) {
-    g.scene.traverse(function (o) {
-      if (!o.isMesh) return;
-      var raiz = o; while (raiz.parent && raiz.parent !== g.scene) raiz = raiz.parent;
-      var m = o.material;
-      if (raiz.name === 'estadio_arquibancada') {
-        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: new T.Color(0x5d7690), side: T.DoubleSide });
-      } else if (o.geometry.attributes.color) {
-        var cor = m.color.clone().multiplyScalar(ganho * 0.8);
-        if (raiz.name === 'gramado') cor.multiply(new T.Color(0.45, 0.62, 0.7));
-        else if (raiz.name !== 'linhas_campo') cor.multiplyScalar(1.7);
-        o.material = new T.MeshBasicMaterial({ map: m.map || null, color: cor, vertexColors: true, side: T.DoubleSide });
-      } else {
-        o.material = new T.MeshBasicMaterial({ color: m.emissive && m.emissive.getHex() ? m.emissive : m.color });
-      }
-    });
-    scene.add(g.scene);
-  }
-
-  // parte de fora (Blender, arena/scripts/exportar_arena.py): luz assada nos vértices, um ganho por peça
-  var fora = new T.Group(); fora.name = 'fora'; scene.add(fora);
-  var FORCA = { frente_arquibancada: 1.2, frente_cadeiras: 4.5, frente_placas: 0.5, cobertura_casca: 1.5, cobertura_nervuras: 0.75, fachada: 1.25, fachada_brises: 0.8, esplanada: 1.25, guarda_corpo: 2.2, postes: 0.5, bilheterias: 1.1, publico: 1.6 };
-  function montarFora(g) {
-    var G = (window.RPX_ARENA || { ganhos: {} }).ganhos;
-    g.scene.traverse(function (o) {
-      if (!o.isMesh) return;
-      var raiz = o; while (raiz.parent && raiz.parent !== g.scene) raiz = raiz.parent;
-      var m = o.material, emite = m.emissive && m.emissive.getHex();
-      if (o.geometry.attributes.color && !emite) o.material = new T.MeshBasicMaterial({ color: m.color.clone().multiplyScalar((G[raiz.name] || 1) * (FORCA[raiz.name] || 1)), vertexColors: true, side: T.DoubleSide });
-      else o.material = new T.MeshBasicMaterial({ color: (emite ? m.emissive : m.color).clone().multiplyScalar(/azul/.test(m.name) ? 1.7   : /vitrine/.test(m.name) ? 1.1 : 1.5), side: T.DoubleSide });
-      o.material.name = m.name;
-    });
-    fora.add(g.scene);
-  }
-
   // ---------- logo RPX no alto (fixo na tela) ----------
   var logo = document.getElementById('logo'); if (logo) logo.src = window.RPX_LOGO;
 
   // ---------- escritório ----------
   var ESC = 1.4;
-  var escritorio = new T.Group(); escritorio.scale.setScalar(ESC); scene.add(escritorio);
+  var escritorio = new T.Group(); escritorio.scale.setScalar(ESC); escritorio.position.y = PISO; scene.add(escritorio);
   var rotulos = document.getElementById('rotulos');
   var ancoras = []; // {el, pos:Vector3}
   var tracos = null, tracosDados = [];
@@ -373,9 +337,11 @@
       tracosDados.push([0, 0, px, pz]);
     });
     criarTracos();
-    var cx = (minX + maxX) / 2 * ESC, cz = (minZ + maxZ) / 2 * ESC, ext = Math.max(maxX - minX, maxZ - minZ) * ESC / 2 + 4;
-    sombra.position.set(cx, 0.02, cz); sombra.scale.set(ext * 2.2, ext * 2.2, 1);
-    sol.target.position.set(cx, 0, cz); sol.position.set(cx - 20, 40, cz - 26);
+    // no celular as salas formam uma coluna comprida: o escritório gira e acompanha o comprimento do campo, com a Geral ao fundo
+    escritorio.rotation.y = compacto() ? -Math.PI / 2 : 0; escritorio.position.x = compacto() ? Math.min(0, 47 + minZ * ESC) : 0; escritorio.updateMatrixWorld(true);
+    var cm = noCampo((minX + maxX) / 2 * ESC, 0, (minZ + maxZ) / 2 * ESC), cx = cm.x, cz = cm.z, ext = Math.max(maxX - minX, maxZ - minZ) * ESC / 2 + 4;
+    sombra.position.set(cx, PISO + 0.02, cz); sombra.scale.set(ext * 2.2, ext * 2.2, 1);
+    sol.target.position.set(cx, PISO, cz); sol.position.set(cx - 20, PISO + 40, cz - 26);
     var sc = sol.shadow.camera; sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 5; sc.far = 120; sc.updateProjectionMatrix();
     enquadrar(minX, maxX, minZ, maxZ);
     idsVistos = novosIds;
@@ -405,6 +371,7 @@
     tracos.instanceMatrix.needsUpdate = true;
   }
 
+  function noCampo(x, y, z) { return new T.Vector3(x, y, z).applyAxisAngle(new T.Vector3(0, 1, 0), escritorio.rotation.y).add(new T.Vector3(escritorio.position.x, PISO, 0)); }
   var mexido = false, caixaVista = null, vista = null;
   controls.addEventListener('start', function () { mexido = true; });
   function enquadrar(minX, maxX, minZ, maxZ) {
@@ -412,12 +379,13 @@
     if (!caixaVista) return;
     var b = caixaVista, cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, prof = b[3] - b[2];
     var comp = compacto();
-    var dir = comp ? new T.Vector3(0, 0.66, 0.75).normalize() : new T.Vector3(0, 0.5, 0.86).normalize();
-    var alvo = new T.Vector3(cx, comp ? 0 : 3, cz - prof * (comp ? 0.22 : 0.38));
-    var yMax = comp ? 0.5 : 0.38;
+    var dir = comp ? new T.Vector3(0, 0.66, 0.75).normalize() : new T.Vector3(0, 0.45, 0.89).normalize();
+    dir.applyAxisAngle(new T.Vector3(0, 1, 0), escritorio.rotation.y);
+    var alvo = noCampo(cx, comp ? 0 : 3, cz - prof * (comp ? 0.22 : 0.20));
+    var yMax = comp ? 0.5 : 0.46;
     var cam = camera.clone(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     var cantos = [];
-    [b[0], b[1]].forEach(function (x) { [b[2], b[3]].forEach(function (z) { [0, 3.6].forEach(function (y) { cantos.push(new T.Vector3(x, y, z)); }); }); });
+    [b[0], b[1]].forEach(function (x) { [b[2], b[3]].forEach(function (z) { [0, 3.6].forEach(function (y) { cantos.push(noCampo(x, y, z)); }); }); });
     var dist = 10, p = new T.Vector3();
     for (; dist < 220; dist += 0.5) {
       cam.position.copy(alvo).addScaledVector(dir, dist); cam.lookAt(alvo); cam.updateMatrixWorld(true);
@@ -474,7 +442,7 @@
   var eraCompacto = null;
   function tamanho() {
     var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.fov = compacto() ? 44 : 32; camera.updateProjectionMatrix(); if (window.RPX && window.RPX.entorno) window.RPX.entorno.tamanho(h * renderer.getPixelRatio(), camera.fov);
+    camera.aspect = w / h; camera.fov = compacto() ? 44 : 32; camera.updateProjectionMatrix(); if (window.RPX && window.RPX.entorno) window.RPX.entorno.tamanho(h * renderer.getPixelRatio(), camera.fov); if (window.RPX && window.RPX.arena) window.RPX.arena.escP.value = h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
     if (eraCompacto !== null && eraCompacto !== compacto() && base) { ultimoMontado = ''; render(); }
     eraCompacto = compacto();
   }
@@ -543,7 +511,7 @@
     if (s === dadosAtuais) return;
     dadosAtuais = s; base = dados; render();
   };
-  window.RPX = { T: T, scene: scene, renderer: renderer, fora: fora, escritorio: escritorio, celular: celular, reduzido: reduzido, compacto: compacto, modo: 'arena', rotulosVisiveis: false,
+  window.RPX = { T: T, scene: scene, renderer: renderer, PISO: PISO, escritorio: escritorio, celular: celular, reduzido: reduzido, compacto: compacto, modo: 'arena', rotulosVisiveis: false,
     salas: function () { return SALAS; }, ilha: function () { return ILHA; }, vista: function () { return vista; }, pararVoo: function () { voo = null; }, marcarMexido: function (v) { mexido = v; }, temEscritorio: function () { return PRONTO && !!vista; },
     camera: camera, controls: controls, peleDe: peleDe, base: function () { return base; }, efetivo: efetivo, edicoes: edicoes, salvarEdicoes: salvarEdicoes, render: render };
   // carrega os módulos e só então monta a cena
@@ -551,11 +519,16 @@
   // ordem de carga: cidade + estádio primeiro (já dá para navegar), pessoas e salas em seguida
   function passo(n) { if (window.RPX.aoCarregar) window.RPX.aoCarregar(n); }
   function respira() { return new Promise(function (ok) { setTimeout(ok, 20); }); }
-  var inf = {};
-  Promise.all([carregaScript(MOD + 'modulos.js').then(function () { inf = window.RPX_MODULOS || {}; }), carregaScript('bairro.js').then(function () { passo(0.35); })]).then(respira).then(function () {
-    window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); tamanho(); passo(0.55); return respira();
-  }).then(function () { return Promise.all([glb('arena_fora', 'modelos/'), glb('estadio')]); }).then(function (r) {
-    montarFora(r[0]); montarEstadio(r[1], (inf.estadio && inf.estadio.ganhoLuz) || 1); passo(1);
+  var fontes = document.fonts && document.fonts.load ? Promise.race([Promise.all(['800 40px "Roboto Condensed"', '900 40px "Roboto Condensed"', 'italic 900 40px "Roboto Condensed"', '700 40px Roboto', '600 40px "Roboto Slab"', '800 40px Figtree'].map(function (f) { return document.fonts.load(f, 'ARENA RPX'); })), new Promise(function (ok) { setTimeout(ok, 1800); })]).catch(function () {}) : Promise.resolve();
+  var marca_ = new Promise(function (ok) { var i = new Image(); i.onload = function () { window.RPX_LOGO_IMG = i; ok(); }; i.onerror = ok; i.src = window.RPX_LOGO; });
+  // telão: sem jogo, mostra a marca do escritório
+  function telao(AR) { var im = new Image(); im.onload = function () { var c = AR.telao.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 384); g.addColorStop(0, '#0b3f86'); g.addColorStop(1, '#04122a'); c.fillStyle = g; c.fillRect(0, 0, 768, 384); var w = 520, h = w * im.height / im.width; c.drawImage(im, (768 - w) / 2, (330 - h) / 2, w, h); c.font = '700 46px Figtree,Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#cfe6ff'; c.fillText('Escritório no gramado', 384, 330); AR.telaoTx.needsUpdate = true; }; im.src = window.RPX_LOGO; }
+  Promise.all([carregaScript('bairro.js').then(function () { passo(0.3); }), fontes, marca_]).then(respira).then(function () {
+    window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); passo(0.45); return respira();
+  }).then(function () { return Promise.all([glb('arena', true), glb('estatua', true)]); }).then(function (r) {
+    var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); passo(0.7);
+    return respira().then(function () { AR.estrutura(r[0], window.ARENA_GANHOS); window.CriarEstatua(T, AR, r[1], renderer); telao(AR); tamanho(); passo(1); });
+  }).then(function () {
     return Promise.all([glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); })));
   }).then(function (r) {
     r[0].scene.children.slice().forEach(function (o) { if (/^sala_/.test(o.name)) { var w = new T.Group(); w.name = o.name; w.add(o.clone(true)); KIT[o.name] = w; } });
