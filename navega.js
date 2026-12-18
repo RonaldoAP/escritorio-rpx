@@ -133,7 +133,13 @@
     if (alvoModo === 'escritorio' && X.modo === 'voo' && olharDentro() && k > .82) cena(true);
     if (v.t >= 1) { viagem = null; ctl.enabled = true; if (v.fim) v.fim(); }
   };
+  // ---- horário: dia, fim de tarde e noite. ?hora=dia abre direto; a escolha fica guardada
+  var CL = window.ARENA_CLIMA;
+  function hora(n, ja) { CL.mudar(n, ja || X.reduzido); document.querySelectorAll('#hora button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.c === CL.nome())); }); doc.setAttribute('data-hora', CL.nome()); try { localStorage.setItem('rpx-hora', CL.nome()); } catch (e) { /* sem armazenamento */ } }
+  (function () { var n = q.get('hora'); if (!n) try { n = localStorage.getItem('rpx-hora'); } catch (e) { /* sem armazenamento */ } hora(/^(dia|tarde|noite)$/.test(n) ? n : 'noite', true); })();
+  $('#hora').addEventListener('click', function (ev) { var b = ev.target.closest('[data-c]'); if (b) hora(b.dataset.c); });
   X.antesDoDesenho = function (dt) {
+    CL.quadro(dt, cam);
     if (!viagem && (X.modo === 'arena' || X.modo === 'bairro')) { var l = X.modo === 'arena' ? 60 : 900; ctl.target.x = Math.max(-l, Math.min(l, ctl.target.x)); ctl.target.z = Math.max(-l, Math.min(l, ctl.target.z)); }
     if (!viagem && X.modo === 'escritorio') { ctl.target.x = Math.max(-50, Math.min(50, ctl.target.x)); ctl.target.z = Math.max(-34, Math.min(34, ctl.target.z)); desviar(); } else orb.on = false;
     var AR = X.arena; if (AR) {                                   // luzes, torcida da comemoração, placas e cobertura
@@ -158,5 +164,5 @@
   };
   X.aoFalhar = function () { $('#carga span').textContent = 'Não foi possível carregar a Arena. Recarregue a página.'; };
   addEventListener('resize', function () { pinos.forEach(function (k) { k.w = 0; }); if (!viagem && (X.modo === 'arena' || X.modo === 'bairro')) { var d = destino(X.modo); cam.position.copy(d.p); ctl.target.copy(d.a); } });
-  X.ir = ir; X.irSala = irSala; X.comemorar = comemorar;
+  X.hora = hora; X.ir = ir; X.irSala = irSala; X.comemorar = comemorar;
 })();

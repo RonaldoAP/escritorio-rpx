@@ -25,8 +25,8 @@
   controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.8; controls.panSpeed = 0.6;
   controls.screenSpacePanning = false;
 
-  scene.add(new T.HemisphereLight(0x6f9fe8, 0x08140c, 0.55));
-  [[-20, -8], [20, -8], [0, 12], [0, -4]].forEach(function (p) { var l = new T.PointLight(0x2E90FF, 0.35, 40, 1.6); l.position.set(p[0], PISO + 12, p[1]); scene.add(l); });
+  var ceuLuz = new T.HemisphereLight(0x6f9fe8, 0x08140c, 0.55), azuis = []; scene.add(ceuLuz);
+  [[-20, -8], [20, -8], [0, 12], [0, -4]].forEach(function (p) { var l = new T.PointLight(0x2E90FF, 0.35, 40, 1.6); l.position.set(p[0], PISO + 12, p[1]); scene.add(l); azuis.push(l); });
   var quente = new T.PointLight(0xffd2a0, 0.5, 60, 1.4); quente.position.set(0, PISO + 10, 4); scene.add(quente);
   var sol = new T.DirectionalLight(0xd6e8ff, 0.55); sol.position.set(20, 60, 40); scene.add(sol);
   var contra = new T.DirectionalLight(0x3d7dff, 0.55); contra.position.set(-30, 30, -60); scene.add(contra);
@@ -37,6 +37,13 @@
   sol.castShadow = true; sol.intensity = 1.2; sol.position.set(-20, 40, -26);
   sol.shadow.mapSize.set(celular ? 1024 : 2048, celular ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03;
   scene.add(sol.target);
+  // luz das salas e das pessoas em cada horário: de dia vem do sol, à tarde e à noite dos refletores
+  var HORA = { noite: { c: 0x6f9fe8, g: 0x08140c, h: .55, s: 0xd6e8ff, i: 1.2, b: .35, k: .55, q: .5 }, tarde: { c: 0xc9a9a4, g: 0x2a2018, h: .85, s: 0xffdcb8, i: 1.45, b: .12, k: .35, q: .6 }, dia: { c: 0xdcebff, g: 0x5a6e48, h: 1.15, s: 0xfff0d8, i: 2.1, b: 0, k: 0, q: 0 } };
+  function luzes(n) {
+    var l = HORA[n || window.ARENA_CLIMA.nome()], t = sol.target.position, d = window.ARENA_CLIMA.U.solD.value; ceuLuz.color.setHex(l.c); ceuLuz.groundColor.setHex(l.g); ceuLuz.intensity = l.h; sol.color.setHex(l.s); sol.intensity = l.i; azuis.forEach(function (p) { p.intensity = l.b; }); contra.intensity = l.k; quente.intensity = l.q;
+    if (l === HORA.dia) sol.position.set(t.x + .52 * 52, t.y + .74 * 52, t.z - .42 * 52); else sol.position.set(t.x - 20, t.y + 40, t.z - 26);
+  }
+  window.ARENA_CLIMA.ouvir(luzes);
   var sombra = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.42 }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = PISO + 0.02; sombra.receiveShadow = true; scene.add(sombra);
 
@@ -341,7 +348,7 @@
     escritorio.rotation.y = compacto() ? -Math.PI / 2 : 0; escritorio.position.x = compacto() ? Math.min(0, 47 + minZ * ESC) : 0; escritorio.updateMatrixWorld(true);
     var cm = noCampo((minX + maxX) / 2 * ESC, 0, (minZ + maxZ) / 2 * ESC), cx = cm.x, cz = cm.z, ext = Math.max(maxX - minX, maxZ - minZ) * ESC / 2 + 4;
     sombra.position.set(cx, PISO + 0.02, cz); sombra.scale.set(ext * 2.2, ext * 2.2, 1);
-    sol.target.position.set(cx, PISO, cz); sol.position.set(cx - 20, PISO + 40, cz - 26);
+    sol.target.position.set(cx, PISO, cz); luzes();
     var sc = sol.shadow.camera; sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 5; sc.far = 120; sc.updateProjectionMatrix();
     enquadrar(minX, maxX, minZ, maxZ);
     idsVistos = novosIds;
