@@ -6,6 +6,8 @@
   var T = THREE;
   var AZUL = 0x2E90FF, CIANO = 0x6fd0ff;
   var celular = Math.min(innerWidth, innerHeight) < 700;
+  // efeitos de imagem e fios de grama desligam sozinhos se o aparelho não acompanhar; ?leve abre sem eles
+  var EF = null, leve = /[?&]leve\b/.test(location.search), lento = 0, medidos = 0; function vigia(dt) { if (leve || document.hidden) return; medidos += dt; if (medidos < 5) return; lento += ((dt > .034 ? 1 : 0) - lento) * .012; if (lento > .62) { leve = true; EF.ligar(false); document.documentElement.setAttribute('data-leve', '1'); } }
   var reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- base ----------
@@ -468,7 +470,7 @@
     if (window.RPX.antes) window.RPX.antes(dt);
     if (voo) { voo.t = Math.min(1, voo.t + dt / (reduzido ? 0.01 : 0.9)); var k = 1 - Math.pow(1 - voo.t, 3);
       camera.position.lerpVectors(voo.de.p, voo.para.p, k); controls.target.lerpVectors(voo.de.a, voo.para.a, k); if (voo.t >= 1) voo = null; }
-    if (controls.enabled) controls.update(); if (window.RPX.antesDoDesenho) window.RPX.antesDoDesenho(dt); renderer.render(scene, camera); posicionarRotulos();
+    if (controls.enabled) controls.update(); if (window.RPX.antesDoDesenho) window.RPX.antesDoDesenho(dt); renderer.render(scene, camera); if (EF) { EF.aplica(); vigia(dt); } posicionarRotulos();
     requestAnimationFrame(quadro);
   }
   requestAnimationFrame(quadro);
@@ -533,7 +535,7 @@
   Promise.all([carregaScript('modelos/gente.js'), carregaScript('bairro.js').then(function () { passo(0.3); }), fontes, marca_]).then(respira).then(function () {
     window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); passo(0.45); return respira();
   }).then(function () { return Promise.all([glb('arena', true), glb('estatua', true)]); }).then(function (r) {
-    window.GENTE = window.CriarGente(T, renderer, celular); var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); passo(0.7);
+    window.GENTE = window.CriarGente(T, renderer, celular); var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); AR.mosaicoLado = -1; AR.mosaicoBaixo = true; window.RPX.publico = window.CriarPublico(T, AR, celular); EF = window.CriarEfeitos(T, renderer, celular); if (leve) EF.ligar(false); passo(0.7);
     return respira().then(function () { AR.estrutura(r[0], window.ARENA_GANHOS); window.CriarEstatua(T, AR, r[1], renderer); telao(AR); tamanho(); passo(1); });
   }).then(function () {
     return Promise.all([glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); })));
