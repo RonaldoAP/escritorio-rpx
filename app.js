@@ -530,10 +530,10 @@
   var marca_ = new Promise(function (ok) { var i = new Image(); i.onload = function () { window.RPX_LOGO_IMG = i; ok(); }; i.onerror = ok; i.src = window.RPX_LOGO; });
   // telão: sem jogo, mostra a marca do escritório
   function telao(AR) { var im = new Image(); im.onload = function () { var c = AR.telao.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 384); g.addColorStop(0, '#0b3f86'); g.addColorStop(1, '#04122a'); c.fillStyle = g; c.fillRect(0, 0, 768, 384); var w = 520, h = w * im.height / im.width; c.drawImage(im, (768 - w) / 2, (330 - h) / 2, w, h); c.font = '700 46px Figtree,Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#cfe6ff'; c.fillText('Escritório no gramado', 384, 330); AR.telaoTx.needsUpdate = true; }; im.src = window.RPX_LOGO; }
-  Promise.all([carregaScript('bairro.js').then(function () { passo(0.3); }), fontes, marca_]).then(respira).then(function () {
+  Promise.all([carregaScript('modelos/gente.js'), carregaScript('bairro.js').then(function () { passo(0.3); }), fontes, marca_]).then(respira).then(function () {
     window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); passo(0.45); return respira();
   }).then(function () { return Promise.all([glb('arena', true), glb('estatua', true)]); }).then(function (r) {
-    var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); passo(0.7);
+    window.GENTE = window.CriarGente(T, renderer, celular); var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); passo(0.7);
     return respira().then(function () { AR.estrutura(r[0], window.ARENA_GANHOS); window.CriarEstatua(T, AR, r[1], renderer); telao(AR); tamanho(); passo(1); });
   }).then(function () {
     return Promise.all([glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); })));

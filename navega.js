@@ -143,7 +143,7 @@
     if (!viagem && (X.modo === 'arena' || X.modo === 'bairro')) { var l = X.modo === 'arena' ? 60 : 900; ctl.target.x = Math.max(-l, Math.min(l, ctl.target.x)); ctl.target.z = Math.max(-l, Math.min(l, ctl.target.z)); }
     if (!viagem && X.modo === 'escritorio') { ctl.target.x = Math.max(-50, Math.min(50, ctl.target.x)); ctl.target.z = Math.max(-34, Math.min(34, ctl.target.z)); desviar(); } else orb.on = false;
     var AR = X.arena; if (AR) {                                   // luzes, torcida da comemoração, placas e cobertura
-      casa = Math.max(0, casa - dt); var U = AR.uniformes, ce = cena.d; U.t.value += dt; U.festa.value += ((casa > 1 ? 1 : 0) - U.festa.value) * Math.min(1, dt * 3); AR.torcida.visible = ce && casa > 0; X.festa.panos.visible = AR.torcida.visible; X.festa.quadro(dt, ce);
+      casa = Math.max(0, casa - dt); var U = AR.uniformes, ce = cena.d; U.t.value += dt; U.festa.value += ((casa > 1 ? 1 : 0) - U.festa.value) * Math.min(1, dt * 3); AR.torcida.visible = ce && casa > 0; AR.torcida.perto(cam); X.festa.panos.visible = AR.torcida.visible; X.festa.quadro(dt, ce);
       /* câmera na altura do telhado: ele some */ var pc = cam.position, cob = !(pc.y > X.PISO + 36 && pc.y < X.PISO + 110 && Math.abs(pc.x) < 150 && Math.abs(pc.z) < 132); if (cob !== desviar.c) { desviar.c = cob; AR.cobrir(cob); } AR.barras.visible = ce; AR.leds.material.map.offset.x = (AR.leds.material.map.offset.x + dt * .035) % 1;
     }
     var d = cam.position.length(), nr = Math.max(.5, Math.min(12, cam.position.distanceTo(ctl.target) * .018)); if (X.modo === 'voo') nr = Math.min(nr, Math.max(.5, cam.position.y * .02));
