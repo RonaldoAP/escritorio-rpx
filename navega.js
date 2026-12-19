@@ -99,20 +99,12 @@
   }
 
   // ---- meta batida: fogos, confete e grito
-  var NF = X.celular ? 1500 : 3200, fg = new T.BufferGeometry(), fp = new Float32Array(NF * 3), fv = new Float32Array(NF * 4), fc = new Float32Array(NF * 4), festa = 0, prox = 0, cursor = 0;
-  fg.setAttribute('position', new T.BufferAttribute(fp, 3)); fg.setAttribute('cor', new T.BufferAttribute(fc, 4));
-  var fm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { e: { value: 900 } }, vertexShader: 'attribute vec4 cor;varying vec4 c;uniform float e;void main(){c=cor;vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(2.6*e/-v.z,3.5,30.);gl_Position=projectionMatrix*v;}', fragmentShader: 'varying vec4 c;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.5*c.rgb*c.a*(pow(max(0.,1.-r),2.)+smoothstep(.45,.1,r)),1.);}' });
-  var fogos = new T.Points(fg, fm); fogos.frustumCulled = false; fogos.renderOrder = 9; fogos.visible = false; X.scene.add(fogos);
-  var CF = [[.25, .62, 1], [1, 1, 1], [.45, .85, 1], [.12, .35, 1], [1, .85, .5]];
-  function estouro(x, y, z, n, forca) { var c = CF[Math.floor(Math.random() * 5)]; for (var i = 0; i < n; i++) { var k = cursor++ % NF, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), f = forca * (.75 + Math.random() * .3); fp[k * 3] = x; fp[k * 3 + 1] = y; fp[k * 3 + 2] = z; fv[k * 4] = s * Math.cos(a) * f; fv[k * 4 + 1] = u * f; fv[k * 4 + 2] = s * Math.sin(a) * f; fv[k * 4 + 3] = 1.5 + Math.random() * .7; fc[k * 4] = c[0]; fc[k * 4 + 1] = c[1]; fc[k * 4 + 2] = c[2]; } }
+  var festa = 0, prox = 0;                                           // os fogos vêm de fogos.js
   var relGrito = 0;
-  function comemorar() { fecharLista(); festa = 6.5; prox = 0; fogos.visible = true; if (X.festa) cena.d ? X.festa.fogos() : X.festa.disparar();   /* dentro, sem fumaça na frente da equipe */ casa = 14; if (X.publico && cena.d) { X.publico.mosaico(true); X.festa.subir(); } var g = $('#grito'); g.textContent = 'Meta batida!'; g.classList.add('on'); clearTimeout(relGrito); relGrito = setTimeout(function () { g.classList.remove('on'); }, 3200); }
-  function quadroFesta(dt) {
-    if (!fogos.visible) return; fm.uniforms.e.value = innerHeight * X.renderer.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360));
-    var dentro = X.modo === 'escritorio';
-    if (festa > 0) { festa -= dt; prox -= dt; if (prox <= 0) { prox = X.reduzido ? 2 : .22 + Math.random() * .2; var a = Math.random() * 6.283; if (dentro) { var fr = cam.getWorldDirection(dir), l_ = Math.hypot(fr.x, fr.z) || 1, la = (Math.random() - .5) * 60; estouro(fr.x / l_ * 22 - fr.z / l_ * la, X.PISO + 14 + Math.random() * 9, fr.z / l_ * 22 + fr.x / l_ * la, 200, 11); } else estouro(Math.cos(a) * 85, 95 + Math.random() * 55, Math.sin(a) * 65, 230, 40); } }
-    var vivo = false, at = Math.pow(.35, dt); for (var i = 0; i < NF; i++) { var l = fv[i * 4 + 3]; if (l <= 0) { fc[i * 4 + 3] = 0; continue; } vivo = true; fv[i * 4 + 3] = l - dt; fv[i * 4] *= at; fv[i * 4 + 1] = fv[i * 4 + 1] * at - (dentro ? 3 : 9) * dt; fv[i * 4 + 2] *= at; fp[i * 3] += fv[i * 4] * dt; fp[i * 3 + 1] += fv[i * 4 + 1] * dt; fp[i * 3 + 2] += fv[i * 4 + 2] * dt; fc[i * 4 + 3] = Math.min(1, l); }
-    fg.attributes.position.needsUpdate = true; fg.attributes.cor.needsUpdate = true; if (!vivo && festa <= 0) fogos.visible = false;
+  function comemorar() { fecharLista(); festa = 6.5; prox = 0; if (X.festa) cena.d ? X.festa.fogos() : X.festa.disparar();   /* dentro, sem fumaça na frente da equipe */ casa = 14; if (X.publico && cena.d) { X.publico.mosaico(true); X.festa.subir(); } var g = $('#grito'); g.textContent = 'Meta batida!'; g.classList.add('on'); clearTimeout(relGrito); relGrito = setTimeout(function () { g.classList.remove('on'); }, 3200); }
+  function quadroFesta(dt) {                                         // dentro do escritório, estouros menores à frente da arquibancada
+    if (festa <= 0) return; festa -= dt; if (X.modo !== 'escritorio' || !X.festa) return; prox -= dt; if (prox > 0) return; prox = X.reduzido ? 2 : .55 + Math.random() * .35;
+    var fr = cam.getWorldDirection(dir), l_ = Math.hypot(fr.x, fr.z) || 1, la = (Math.random() - .5) * 62; X.festa.estouro(fr.x / l_ * 24 - fr.z / l_ * la, 13 + Math.random() * 9, fr.z / l_ * 24 + fr.x / l_ * la, 12 + Math.random() * 4);
   }
 
   // ---- laço
@@ -143,7 +135,7 @@
     if (!viagem && (X.modo === 'arena' || X.modo === 'bairro')) { var l = X.modo === 'arena' ? 60 : 900; ctl.target.x = Math.max(-l, Math.min(l, ctl.target.x)); ctl.target.z = Math.max(-l, Math.min(l, ctl.target.z)); }
     if (!viagem && X.modo === 'escritorio') { ctl.target.x = Math.max(-50, Math.min(50, ctl.target.x)); ctl.target.z = Math.max(-34, Math.min(34, ctl.target.z)); desviar(); } else orb.on = false;
     var AR = X.arena; if (AR) {                                   // luzes, torcida da comemoração, placas e cobertura
-      casa = Math.max(0, casa - dt); var U = AR.uniformes, ce = cena.d; U.t.value += dt; U.festa.value += ((casa > 1 ? 1 : 0) - U.festa.value) * Math.min(1, dt * 3); AR.torcida.visible = ce && casa > 0; AR.torcida.perto(cam); X.publico.quadro(dt); if (casa <= 3) X.publico.mosaico(false); var ola_ = 14 - casa - 3; U.ola.value = ce && casa > 0 && ola_ > 0 ? -2.2 - ola_ * .62 : -99; AR.gramado.quadro(cam, ce && !doc.hasAttribute('data-leve') && !q.has('leve')); X.festa.panos.visible = AR.torcida.visible; X.festa.quadro(dt, ce);
+      casa = Math.max(0, casa - dt); var U = AR.uniformes, ce = cena.d; U.t.value += dt; U.festa.value += ((casa > 1 ? 1 : 0) - U.festa.value) * Math.min(1, dt * 3); AR.torcida.visible = ce && casa > 0; AR.torcida.perto(cam); X.publico.quadro(dt, !ce, cam); if (casa <= 3) X.publico.mosaico(false); var ola_ = 14 - casa - 3; U.ola.value = ce && casa > 0 && ola_ > 0 ? -2.2 - ola_ * .62 : -99; AR.gramado.quadro(cam, ce && !doc.hasAttribute('data-leve') && !q.has('leve')); X.festa.panos.visible = AR.torcida.visible; X.festa.quadro(dt, ce);
       /* câmera na altura do telhado: ele some */ var pc = cam.position, cob = !(pc.y > X.PISO + 36 && pc.y < X.PISO + 110 && Math.abs(pc.x) < 150 && Math.abs(pc.z) < 132); if (cob !== desviar.c) { desviar.c = cob; AR.cobrir(cob); } AR.barras.visible = ce; AR.leds.material.map.offset.x = (AR.leds.material.map.offset.x + dt * .035) % 1;
     }
     var d = cam.position.length(), nr = Math.max(.5, Math.min(12, cam.position.distanceTo(ctl.target) * .018)); if (X.modo === 'voo') nr = Math.min(nr, Math.max(.5, cam.position.y * .02));

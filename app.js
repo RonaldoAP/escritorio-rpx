@@ -535,7 +535,7 @@
   Promise.all([carregaScript('modelos/gente.js'), carregaScript('bairro.js').then(function () { passo(0.3); }), fontes, marca_]).then(respira).then(function () {
     window.RPX.entorno = window.RPX_ENTORNO(T, scene, celular); passo(0.45); return respira();
   }).then(function () { return Promise.all([glb('arena', true), glb('estatua', true)]); }).then(function (r) {
-    window.GENTE = window.CriarGente(T, renderer, celular); var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); window.RPX.festa = window.CriarFesta(T, AR, celular); AR.mosaicoLado = -1; AR.mosaicoBaixo = true; window.RPX.publico = window.CriarPublico(T, AR, celular); EF = window.CriarEfeitos(T, renderer, celular); if (leve) EF.ligar(false); passo(0.7);
+    window.GENTE = window.CriarGente(T, renderer, celular); var AR = window.RPX.arena = window.CriarArena(T, celular); scene.add(AR.grupo); AR.camera = camera; window.RPX.festa = window.CriarFesta(T, AR, celular); AR.mosaicoLado = -1; AR.mosaicoBaixo = true; window.RPX.publico = window.CriarPublico(T, AR, celular); EF = window.CriarEfeitos(T, renderer, celular); if (leve) EF.ligar(false); passo(0.7);
     return respira().then(function () { AR.estrutura(r[0], window.ARENA_GANHOS); window.CriarEstatua(T, AR, r[1], renderer); telao(AR); tamanho(); passo(1); });
   }).then(function () {
     return Promise.all([glb('sala_kit'), glb('mesa_central')].concat(VARS.map(function (n) { return glb('mesa_' + n); })));
