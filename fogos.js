@@ -63,11 +63,11 @@ window.CriarFogos = function (T, AR, celular) {
     'float d2=D(u+ld.xy*.20);float bo=sqrt(max(0.,1.-r*r));vec3 N=normalize(vec3(u*.95+(n-.5)*.5,bo+.25));float l=clamp(.5+.5*dot(N,ld),0.,1.);float au=clamp(.72+(n-d2)*1.7,.25,1.2);float lu=.40+.78*l*au+.12*(1.-a);' +
     // a luz que atravessa clareia as bordas finas
     'vec3 c=k.rgb;float fino=(1.-a)*.55+z.z*.30;c=mix(c,c*.65+vec3(.42,.46,.52)*dot(c,vec3(.9)),fino*.55);c=pow(c,vec3(1.+.30*(1.-lu)));gl_FragColor=vec4(c*lu*lz,a*k.a*den);}';
-  function fumaca(L, relogio, fim, den) {                                  // L: colunas {p, c, n, sobe, raio, ini, dur, vida, vento}
+  function fumaca(L, relogio, fim, den, pai) {                                  // L: colunas {p, c, n, sobe, raio, ini, dur, vida, vento}
     var col = L.map(function (q) { var l = [], fa = R(); for (var i = 0; i < q.n; i++) l.push([q.p, q.c, [R(), R(), R(), R()], [q.ini + (i + R() * .7) / q.n * q.dur, q.vida * (.8 + R() * .35), q.raio, fa], [q.sobe * (.80 + R() * .35), q.vento]]); l.sort(function (a, b) { return a[3][0] - b[3][0]; }); return { p: q.p, l: l, d: 0 }; }), n = 0; col.forEach(function (c) { n += c.l.length; });
     var A = [['o', 3], ['c', 3], ['s', 4], ['j', 4], ['w', 2]], at = {}, ig = new T.InstancedBufferGeometry(); ig.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); ig.setIndex([0, 1, 2, 0, 2, 3]); A.forEach(function (k) { at[k[0]] = new T.InstancedBufferAttribute(new Float32Array(n * k[1]), k[1]); ig.setAttribute(k[0], at[k[0]]); }); ig.instanceCount = n;
     function grava() { var i = 0; col.forEach(function (c) { c.l.forEach(function (q) { A.forEach(function (k, h) { at[k[0]].array.set(q[h], i * k[1]); }); i++; }); }); A.forEach(function (k) { at[k[0]].needsUpdate = true; }); } grava();
-    var m = new T.Mesh(ig, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: CL.uni({ ft: relogio, fim: { value: fim }, m: { value: ruido }, den: { value: den }, clarao: clarao }), vertexShader: VF, fragmentShader: FF })); m.frustumCulled = false; m.renderOrder = 8; m.visible = false; g.add(m);
+    var m = new T.Mesh(ig, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: CL.uni({ ft: relogio, fim: { value: fim }, m: { value: ruido }, den: { value: den }, clarao: clarao }), vertexShader: VF, fragmentShader: FF })); m.frustumCulled = false; m.renderOrder = 8; m.visible = false; (pai || g).add(m);
     // colunas de trás primeiro, para as cores não se atravessarem
     m.ordena = function (c) { col.forEach(function (q) { q.d = Math.hypot(q.p[0] - c.x, q.p[2] - c.z); }); var ok = true; for (var i = 1; i < col.length; i++) if (col[i].d > col[i - 1].d + 1) ok = false; if (ok) return; col.sort(function (a, b) { return b.d - a.d; }); grava(); }; return m;
   }
@@ -81,7 +81,7 @@ window.CriarFogos = function (T, AR, celular) {
 
   var ord = 0, loc = new T.Vector3();
   return {
-    FIM: FIM, tempo: ft, tempoF: sm, estouro: estouro, BOMBAS: BOMBAS, fim: function () { ft.value = sm.value = -1; },
+    FIM: FIM, criarFumaca: fumaca, K3: K3, tempo: ft, tempoF: sm, estouro: estouro, BOMBAS: BOMBAS, fim: function () { ft.value = sm.value = -1; },
     quadro: function (dt, inter) {
       var cam = AR.camera; rl.value += dt; if (perto.visible && rl.value > pertoFim) perto.visible = false;
       if (ft.value >= 0) { ft.value += dt; if (ft.value > FIM) ft.value = -1; } if (sm.value >= 0) { sm.value += dt; if (sm.value > FIMF) sm.value = -1; }

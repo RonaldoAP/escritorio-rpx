@@ -185,7 +185,7 @@
   var nPosto = 0;
   function posto(pai, x, z, face, agente, novo) {
     // a pessoa fica de frente para a câmera, com a mesa à frente; mesas alternam o lado do monitor
-    var g = new T.Group(); g.position.set(x, Y0, z + 0.3); pai.add(g);
+    var g = new T.Group(); g.position.set(x, Y0, z + 0.3); g.userData.agente = agente.id; pai.add(g);
     var lado = (nPosto++ % 2) ? 1 : -1;
     var m = pessoaEMesa(agente); m.scale.x = lado; g.add(m);
     if (MODO === 'b') placa(g, [{ t: agente.nome, tam: 30 }].concat(agente.funcao ? [{ t: agente.funcao, tam: 20, peso: 500, cor: '#9fd0ff' }] : []), agente.funcao ? 0.36 : 0.24, 0, 0.5, 0.8, 0);
@@ -252,7 +252,7 @@
         var pt = posto(g, x, z, -1, a, novo);
         if (MODO !== 'b') {
           var el = rotulo('p', MODO === 'a' ? esc(a.nome) + (a.funcao ? '<small>· ' + esc(a.funcao) + '</small>' : '') : pilula(a), novo);
-          ancoras.push({ el: el, obj: pt.g, local: pt.cabeca, escala: MODO === 'c' }); focavel(el, pt.g);
+          el.setAttribute('data-id', a.id); ancoras.push({ el: el, obj: pt.g, local: pt.cabeca, escala: MODO === 'c' }); focavel(el, pt.g);
         }
       }
     }
@@ -325,11 +325,11 @@
       caixa(new T.BoxGeometry(b[2], 0.05, b[3]), M_CIANO, b[0], 0.06, b[1], ilha);
     });
     if (dados.centro) {
-      var pc = new T.Group(); pc.position.set(0, 0.05, 0.3); ilha.add(pc);
+      var pc = new T.Group(); pc.position.set(0, 0.05, 0.3); pc.userData.agente = dados.centro.id; ilha.add(pc);
       pc.add(sombrear(CENTRAL.clone(true)));
       pc.add(pessoaEMesa(dados.centro, true));
       if (idsVistos && !idsVistos[dados.centro.id] && !reduzido) { pc.scale.setScalar(0.01); pc.userData.cresce = 0; }
-      var el = rotulo('p lead', pilula(dados.centro));
+      var el = rotulo('p lead', pilula(dados.centro)); el.setAttribute('data-id', dados.centro.id);
       ancoras.push({ el: el, obj: pc, local: new T.Vector3(0, 1.95, -0.62) }); focavel(el, pc);
     }
 
@@ -467,7 +467,7 @@
         if (o.userData.cresce >= 1) delete o.userData.cresce;
       }
     });
-    if (window.RPX.antes) window.RPX.antes(dt);
+    if (window.RPX.antes) window.RPX.antes(dt); if (window.RPX.vivos) window.RPX.vivos(dt);
     if (voo) { voo.t = Math.min(1, voo.t + dt / (reduzido ? 0.01 : 0.9)); var k = 1 - Math.pow(1 - voo.t, 3);
       camera.position.lerpVectors(voo.de.p, voo.para.p, k); controls.target.lerpVectors(voo.de.a, voo.para.a, k); if (voo.t >= 1) voo = null; }
     if (controls.enabled) controls.update(); if (window.RPX.antesDoDesenho) window.RPX.antesDoDesenho(dt); renderer.render(scene, camera); if (EF) { EF.aplica(); vigia(dt); } posicionarRotulos();
@@ -522,7 +522,7 @@
   };
   window.RPX = { T: T, scene: scene, renderer: renderer, PISO: PISO, escritorio: escritorio, celular: celular, reduzido: reduzido, compacto: compacto, modo: 'arena', rotulosVisiveis: false,
     salas: function () { return SALAS; }, ilha: function () { return ILHA; }, vista: function () { return vista; }, pararVoo: function () { voo = null; }, marcarMexido: function (v) { mexido = v; }, temEscritorio: function () { return PRONTO && !!vista; },
-    camera: camera, controls: controls, peleDe: peleDe, base: function () { return base; }, efetivo: efetivo, edicoes: edicoes, salvarEdicoes: salvarEdicoes, render: render };
+    remedir: function () { ancoras.forEach(function (a) { a.w = 0; }); }, camera: camera, controls: controls, peleDe: peleDe, base: function () { return base; }, efetivo: efetivo, edicoes: edicoes, salvarEdicoes: salvarEdicoes, render: render };
   // carrega os módulos e só então monta a cena
   var VARS = ['feminino-longo', 'feminino-coque', 'masculino-curto', 'neutro-curto'];
   // ordem de carga: cidade + estádio primeiro (já dá para navegar), pessoas e salas em seguida
