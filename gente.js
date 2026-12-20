@@ -86,15 +86,22 @@ window.CriarGente = function (T, ren, celular) {
     } return M;
   }
   var raiz = new T.Matrix4();
+  // quem está em pé usa movimento captado de pessoas reais (movimento.js), quando ele foi carregado; os braços da torcida vêm das poses abaixo
+  var MV = null, mA, mB, CALMA = ['conversa1', 'parado1', 'conversa2', 'parado2', 'parado3', 'conversa1', 'parado3', 'conversa2'];
   // poses da torcida: 0 sentado, 1 em pé cantando, 2 comemorando, 3 sentado batendo palma
-  function poseTorcida(M, s, qual, t, v, pulo) {
+  function poseTorcida(M, s, qual, t, v, pulo, calmo) {
+    if (MV && calmo) { MV.pega(mA, CALMA[(v * 5 + (v >> 2)) % 8], t * (.92 + v % 5 * .03) + v * 2.3, true); MV.junta(mA, mA, MV.P.neutro, 1, MV.APRUMO); mA.x *= .5; mA.z *= .5; mA.h = 0; return MV.aplica(M, s, mA); }
     var f = t + v * 1.7, a = { raiz: raiz, quad: [0, 0, 0], tro: [.04, .05 * Math.sin(f * .6), .02 * Math.sin(f * .9)], cab: [.02 + .04 * Math.sin(f * .7), .22 * Math.sin(f * .33 + v), .05 * Math.sin(f * .5)], coxa: [[0, .06], [0, .06]], jo: [.04, .04], pe: [0, 0], bra: [], cot: [], mao: [0, 0] };
     if (qual === 0 || qual === 3) { raiz.makeTranslation(0, -.385, -.02); a.quad = [-.06, 0, 0]; a.coxa = [[-1.46, .10 + v % 3 * .06], [-1.46, .10 + v % 2 * .09]]; a.jo = [1.44 + v % 2 * .16, 1.40]; a.pe = [.05, .05]; var m = v % 3; a.tro[0] = [.02, .30, .10][m]; a.cab[0] -= [.02, .28, .08][m]; a.bra = m === 1 ? [[-.62, .18, .25], [-.62, .18, .25]] : m ? [[-.50, .14, .75], [-.50, .14, .75]] : [[-.52, .10, .10], [-.52, .10, .10]]; a.cot = m === 1 ? [-1.02, -1.02] : m ? [-1.25, -1.12] : [-.80, -.80];
       if (qual === 3) { var p = Math.abs(Math.sin(t * 6.5 + v)); a.bra = [[-.95, .30 - p * .05, .42 + .22 * p], [-.95, .30 - p * .05, .42 + .22 * p]]; a.cot = [-1.35, -1.35]; a.tro[0] += .04 * p; } }
     else { raiz.makeTranslation(0, pulo ? Math.abs(Math.sin(t * 6.6)) * .20 : qual === 2 ? Math.abs(Math.sin(t * 5.2 + v)) * .09 : 0, 0); var w = Math.sin(t * 5.2 + v * 1.3), g = v % 4; if (qual === 1) { a.bra = g === 0 ? [[-.25, .16, .3], [-.25, .16, .3]] : g === 1 ? [[-.95, .28 - .06 * w, .60], [-.95, .28 - .06 * w, .60]] : g === 2 ? [[-.1, .12, 0], [-2.55 + .22 * w, .25, 0]] : [[-.55, .22, 1.05], [-.55, .22, 1.05]]; a.cot = g === 0 ? [-.35, -.35] : g === 1 ? [-1.35, -1.35] : g === 2 ? [-.25, -.35] : [-1.75, -1.60]; }
       else { a.bra = g === 3 ? [[-2.75 + .15 * w, .30, 0], [-.9, .5, .5]] : g === 1 ? [[-2.5 + .2 * w, .62, 0], [-2.5 - .2 * w, .62, 0]] : [[-2.85 + .12 * w, .42, 0], [-2.85 + .12 * w, .42, 0]]; a.cot = g === 3 ? [-.35, -1.7] : g === 1 ? [-.85, -.85] : [-.25, -.35]; a.cab[0] = -.16; a.tro[0] = -.06; a.jo = [.10 + .1 * Math.abs(w), .10 + .1 * Math.abs(w)]; a.coxa = [[-.06, .10], [-.06, .10]]; } }
-    return pose(M, s, a);
+    pose(M, s, a); if (!MV || qual === 0 || qual === 3) return M;
+    MV.deMatriz(mB, M); if (pulo) MV.pega(mA, 'pula', t * 6.6 / Math.PI * MV.C.pula.D, true); else MV.pega(mA, qual === 2 ? 'feliz' : 'parado' + (1 + v % 3), t * (qual === 2 ? 1.1 : 1) + v * 1.9, true);
+    MV.junta(mA, mA, MV.P.neutro, .8, MV.APRUMO); mB.h = mA.h; mB.x = mA.x; mB.z = mA.z; MV.junta(mA, mA, mB, .82, MV.BRACOS); if (pulo) mA.h = Math.abs(Math.sin(t * 6.6)) * .20; mA.x *= .5; mA.z *= .5; return MV.aplica(M, s, mA);
   }
+
+  if (window.GENTE_MOV && window.CriarMovimento) { MV = window.CriarMovimento(T, { J: J, ossos: ossos, pose: pose }); mA = MV.nova(); mB = MV.nova(); }
 
   // ---- elenco da torcida: 24 torcedores e 8 visitantes
   var PELE = ['#e8b792', '#d9a179', '#c98c62', '#a86c45', '#7d4c30', '#593725', '#efc4a4', '#b97c53'], CAB = ['#17100d', '#2b1b12', '#4a2e1a', '#0e0b0a', '#8a5a2c', '#6b4526', '#c49a5c', '#8d8f94'], elenco = [];
@@ -144,9 +151,9 @@ window.CriarGente = function (T, ren, celular) {
         L.forEach(function (e) { var i = e[1], y2 = q[i * 4 + 3] / 255, pe = q[i * 4 + 2], com = q[i * 4 + 3] && U.festa.value >= y2 * .55 + .12, p, pl = U.pulo.value > .5 && q[i * 4 + 3] && y2 + (pe > 1 ? .5 : 0) > .30; if (U.ola.value > -50 && q[i * 4 + 3]) { var oa = Math.atan2(o.pos[i * 3 + 2], o.pos[i * 3]) - U.ola.value; oa = Math.abs(Math.atan2(Math.sin(oa), Math.cos(oa))); if (oa < .15 + .10 * y2) com = true; } es[i] = 1; marc.push(i); if (e[0] < 1.35) return; p = pe > 1 ? y2 > .62 || com ? 2 : 1 : pl && e[0] > 4 ? y2 > .6 ? 2 : 1 : com ? e[0] < 9 ? 3 : 2 : pe && e[0] > 9 ? 1 : 0; g = grupo(q[i * 4], p); if (g.n >= 40) { es[i] = 0; return; } var j = g.n++ * 4, a = g.a.array, b = g.b.array, yaw = Math.atan2(-o.dir[i * 2], -o.dir[i * 2 + 1]) + (h2[i] - .5) * .24; a[j] = o.pos[i * 3] - o.dir[i * 2] * .10; a[j + 1] = o.pos[i * 3 + 1]; a[j + 2] = o.pos[i * 3 + 2] - o.dir[i * 2 + 1] * .10; b[j] = Math.sin(yaw); b[j + 1] = Math.cos(yaw); b[j + 2] = (p === 0 || p === 3 ? .97 : .94) + .07 * ((q[i * 4 + 3] * .37) % 1); b[j + 3] = y2; });
         aE.needsUpdate = true; for (k in G) { g = G[k]; g.m.geometry.instanceCount = g.n; g.m.visible = g.n > 0; if (g.n) g.a.needsUpdate = g.b.needsUpdate = true; }
       }
-      for (k in G) { g = G[k]; if (g.n) poseTorcida(g.M, elenco[g.v].s, g.p, t, g.v, U.pulo.value > .5); }
+      for (k in G) { g = G[k]; if (g.n) poseTorcida(g.M, elenco[g.v].s, g.p, t, g.v, U.pulo.value > .5, !!o.calmo); }
     };
     return m;
   }
-  return { U: pub, montar: montar, geometria: geometria, material: material, ossos: ossos, pose: pose, poseTorcida: poseTorcida, torcida: torcida, elenco: elenco, rt: rt, J: J, osso: GL_OSSO };
+  return { U: pub, montar: montar, geometria: geometria, material: material, ossos: ossos, pose: pose, poseTorcida: poseTorcida, torcida: torcida, elenco: elenco, rt: rt, J: J, MV: MV, osso: GL_OSSO };
 };

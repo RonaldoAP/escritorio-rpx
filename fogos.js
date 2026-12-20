@@ -11,7 +11,9 @@ window.CriarFogos = function (T, AR, celular) {
     'vec3 traj(float q,float D,float G){float x=(1.-exp(-D*q))/D;vec3 p=p0+v*x;p.y-=G/D*(q-x);p.x+=.55*q*q*e2.y;p.z-=.20*q*q*e2.y;return p;}\n' +
     'void main(){float a=ft-b.x,tp=b.z,sd=b.w,vida=b.y;float D=1.75,G=6.,rast=.30,w=.16;if(tp<.5){D=.55;G=9.8;rast=.62;w=.20;}else if(tp<1.5){}else if(tp<2.5){D=1.25;G=4.6;rast=1.25;w=.11;}else if(tp<3.5){D=1.9;G=5.;rast=.16;w=.15;}else if(tp<4.5){D=1.1;G=0.;rast=.55;w=.16;}else{D=1.5;G=5.4;rast=.48;w=.15;}' +
     'float s=position.y,q=a-s*rast*min(1.,.25+a*.9);float viva=step(0.,ft)*step(0.,a)*step(0.,q)*step(a,vida+rast);float x=clamp(q/vida,0.,1.);vec3 A=traj(max(0.,q),D,G),B=traj(max(0.,q)+.03,D,G);' +
-    'vec4 va=modelViewMatrix*vec4(A,1.),vb=modelViewMatrix*vec4(B,1.);vec2 dr=vb.xy-va.xy;float l=length(dr);dr=l>1e-4?dr/l:vec2(0.,1.);float px=max(.1,-va.z)/e,lg=w*e2.x*mix(1.,.28,s);float lf=max(lg,px*1.15);float perde=min(1.,lg/lf+.28);' +
+    'vec4 va=modelViewMatrix*vec4(A,1.),vb=modelViewMatrix*vec4(B,1.);vec2 dr=vb.xy-va.xy;float l=length(dr);dr=l>1e-4?dr/l:vec2(0.,1.);float px=max(.1,-va.z)/e,lg=w*e2.x*mix(1.,.28,s);float lon=smoothstep(60.,230.,-va.z);float lf=max(max(lg,px*1.15),-va.z*.0012*lon);float perde=mix(min(1.,lg/lf+.28),2.8,lon);' +
+    // de longe o risco fica mais grosso e mais claro, como a luz que estoura na câmera
+    '' +
     'float f=pow(1.-s,tp>1.5&&tp<2.5?1.15:1.9);float morre=1.-smoothstep(vida*.62,vida,q);if(tp>1.5&&tp<2.5)morre=1.-smoothstep(vida*.45,vida,q);' +
     // brasas do rastro piscam; crepitante estoura em branco no fim
     'float br=1.;if(tp>1.5&&tp<2.5)br=.35+1.3*step(.42,h(sd+floor(s*14.)*.37+floor(ft*22.)*.11));else if(tp<.5||tp>3.5)br=.55+.75*h(sd+floor(s*14.)*.31+floor(ft*26.)*.17);float est=step(2.5,tp)*step(tp,3.5)*smoothstep(.52,.60,x);' +
@@ -86,7 +88,7 @@ window.CriarFogos = function (T, AR, celular) {
       var cam = AR.camera; rl.value += dt; if (perto.visible && rl.value > pertoFim) perto.visible = false;
       if (ft.value >= 0) { ft.value += dt; if (ft.value > FIM) ft.value = -1; } if (sm.value >= 0) { sm.value += dt; if (sm.value > FIMF) sm.value = -1; }
       var on = ft.value >= 0, so = sm.value >= 0, w = 0, q = null; show.visible = fe.visible = on; fd.visible = bm.visible = so && inter; ff.visible = so;
-      if (on) BOMBAS.forEach(function (b) { var a = ft.value - b.t; if (a >= 0 && a < .9) { var f = Math.exp(-a * 6); if (f > w) { w = f; q = b; } } }); if (q) { clz.position.set(q.p[0], q.p[1], q.p[2]); clz.scale.setScalar(60 + 130 * w); clz.material.color.setRGB(.55 + .45 * q.c[0], .55 + .45 * q.c[1], .6 + .4 * q.c[2]); clz.material.opacity = w * (1 - .65 * CL.U.dia.value); clarao.value.set(q.c[0] + .3, q.c[1] + .3, q.c[2] + .3, w * .55 * (1 - .8 * CL.U.dia.value)); } else clarao.value.w = 0; clz.visible = !!q && w > .02;
+      if (on) BOMBAS.forEach(function (b) { var a = ft.value - b.t; if (a >= 0 && a < .9) { var f = Math.exp(-a * 6); if (f > w) { w = f; q = b; } } }); if (q) { clz.position.set(q.p[0], q.p[1], q.p[2]); clz.scale.setScalar(75 + 165 * w); clz.material.color.setRGB(.55 + .45 * q.c[0], .55 + .45 * q.c[1], .6 + .4 * q.c[2]); clz.material.opacity = w * (1 - .65 * CL.U.dia.value); clarao.value.set(q.c[0] + .3, q.c[1] + .3, q.c[2] + .3, w * .55 * (1 - .8 * CL.U.dia.value)); } else clarao.value.w = 0; clz.visible = !!q && w > .02;
       ord -= dt; if (cam && (on || so) && ord <= 0) { ord = .25; loc.copy(cam.position); g.worldToLocal(loc); [fd, ff, fe].forEach(function (m) { if (m.visible) m.ordena(loc); }); }
     }
   };
